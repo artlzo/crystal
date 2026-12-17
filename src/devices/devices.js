@@ -1,157 +1,23 @@
-import re, sys
-SRC = "/Users/arturo/Desktop/Personal Projects/crystal/web/index.html"
-DST = "/Users/arturo/Desktop/Personal Projects/crystal/web/devices.html"
-s = open(SRC).read()
-
-def rep(a, b, cnt=1):
-    global s
-    assert s.count(a) == cnt, (s.count(a), a[:90])
-    s = s.replace(a, b)
-
-def cut(start, end, b, keep_end=False):
-    """replace from start marker up to (and including, unless keep_end) end marker"""
-    global s
-    i = s.index(start); j = s.index(end, i)
-    j = j if keep_end else j + len(end)
-    s = s[:i] + b + s[j:]
-
-# ---------------- head
-rep("<title>Crystal material library</title>", "<title>Device frames</title>")
-s = re.sub(r'<meta name="claude:search" content="[^"]*">',
-  '<meta name="claude:search" content="A mockup tool: a phone, tablet or laptop in any of twenty-three materials (chrome, brushed metal, titanium, obsidian, glass, frosted glass, acrylic, iridescent, pearlescent, ceramic, concrete, stone, fabric, carbon fiber, holographic, gold, wood, marble, leather, rubble, oil slick, plastic, soap bar), most with a color picker, on seven backgrounds. Drop in a screenshot and export a PNG.">', s)
-
-# ---------------- CSS additions
-rep("[hidden]{display:none!important}", """[hidden]{display:none!important}
-/* primary export button, pinned under the panel's rows */
-.export{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;height:38px;margin-top:10px;border-radius:9px;
-  background:#f2f2f3;color:#111;font:600 13px var(--sans);cursor:pointer;transition:background .15s,transform .1s;flex:none}
-.export:hover{background:#fff}.export:active{transform:scale(.98)}
-.export:focus-visible{box-shadow:0 0 0 2px rgba(24,184,255,.7)}
-.export svg{width:15px;height:15px}
-.foot{flex:none;display:grid;gap:6px;margin:8px -12px 0;padding:10px 12px 0;border-top:1px solid var(--line)}
-.foot .export{margin-top:0}
-.drop{position:fixed;inset:12px;border:1.5px dashed rgba(255,255,255,.5);border-radius:18px;display:grid;place-items:center;
-  font:600 15px var(--sans);color:#fff;background:rgba(0,0,0,.55);
-  pointer-events:none;opacity:0;transition:opacity .15s;z-index:5}
-.dragging .drop{opacity:1}
-.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,10px);padding:8px 14px;border-radius:999px;background:rgba(20,20,22,.92);
-  font-weight:500;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:6}
-.toast.on{opacity:1;transform:translate(-50%,0)}""")
-rep("/* DialKit-style app: the crystal fills the window", "/* DialKit-style app: the device fills the window")
-
-# ---------------- markup
-CHEV = '<svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4.5 6.5 8 10l3.5-3.5"/></svg>'
-UP = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4.5 9.5 8 6l3.5 3.5"/></svg>'
-rep('<canvas id="c" aria-label="Interactive 3D crystal. Drag to rotate, pinch or scroll to zoom."></canvas>',
-    '<canvas id="c" aria-label="Interactive 3D device. Drag to rotate, pinch or scroll to zoom."></canvas>')
-rep('<div class="load" id="load">Loading crystal</div>', '<div class="load" id="load">Loading</div>')
-rep('<span class="brand"><i></i>Crystal library</span>', '<span class="brand"><i></i>Device frames</span>')
-rep('<h1><span id="mname">Holographic</span><small id="mnum">15</small></h1>', '<h1><span id="mname">Gold</span><small id="mnum">16</small></h1>')
-rep('<p id="mtags">Diffractive / color shift</p>', '<p id="mtags">Phone</p>')
-rep('<p class="hint"><span>Drag to turn</span><span>Scroll to zoom</span><span><kbd>←</kbd> <kbd>→</kbd> materials</span></p>',
-    '<p class="hint"><span>Drag to turn</span><span>Scroll to zoom</span><span><kbd>←</kbd> <kbd>→</kbd> materials</span><span>Drop or paste a screenshot</span></p>')
-rep('<h2>Crystal</h2>', '<h2>Devices</h2>')
-cut('    <details open>\n      <summary>Shape', '    </details>\n', f'''    <details open>
-      <summary>Device {UP}</summary>
-      <div class="rows">
-        <label class="dk"><span class="lab">Model</span><span class="val" id="devsv"></span>{CHEV}<select id="devs" aria-label="Device"></select></label>
-      </div>
-    </details>
-    <details open>
-      <summary>Screen {UP}</summary>
-      <div class="rows" id="scr">
-        <button class="dk act" id="upload">Upload screenshot</button>
-        <input type="file" id="file" accept="image/*" hidden>
-        <button class="dk" id="orient" aria-pressed="false"><span class="lab">Orientation</span><span class="seg"><span>Portrait</span><span>Landscape</span></span></button>
-        <button class="dk" id="fitmode" aria-pressed="true" hidden><span class="lab">Image</span><span class="seg"><span>Fit</span><span>Fill</span></span></button>
-        <button class="dk act" id="clearimg" hidden>Remove screenshot</button>
-        <button class="dk act" id="wall">New wallpaper</button>
-      </div>
-    </details>
-''')
-rep('''  </div>
-</section>''', '''  </div>
-  <div class="foot">
-  <button class="dk" id="clearbg" aria-pressed="false"><span class="lab">Transparent background</span><span class="seg"><span>Off</span><span>On</span></span></button>
-  <button class="export" id="export"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg>Export PNG</button>
-  </div>
-</section>
-<div class="drop">Drop to put it on the screen</div>
-<div class="toast" id="toast" role="status"></div>''')
-
-# drop the embedded crystal model
-s = re.sub(r'<script type="application/octet-stream" id="crystal-glb">.*?</script>\n', '', s, flags=re.S)
-s = re.sub(r'<script type="application/json" id="crystal-planes">.*?</script>\n', '', s, flags=re.S)
-rep("import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';\nimport {ConvexGeometry} from 'three/addons/geometries/ConvexGeometry.js';\n",
-    "import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';\n")
-rep("const PLANES = JSON.parse($('crystal-planes').textContent);", "const PLANES = [];   // (the crystal's glass engine is not used here)")
-
-# ---------------- glass-type materials become real transmissive glass (devices have rounded edges)
-GLASS = {
- "make:() => glassMaterial({ior:1.52, split:0.008, rough:0.0, sheen:0, haze:0, rainbow:0.06})}":
- """make:() => phys({color:0xffffff, metalness:0, roughness:0.02, transmission:1, thickness:0.8, ior:1.5, dispersion:0.6, envMapIntensity:1.2}, 0, {uSmudge:0.02}),
-   controls:[C('Tint', '#ffffff'), P('roughness', 'Roughness', 0, 0.6, 0.01), P('thickness', 'Thickness', 0, 3, 0.01), P('ior', 'IOR', 1, 2.33, 0.01)]}""",
- "make:() => glassMaterial({ion:0})}": "",
-}
-rep("{n:'05', name:'Glass', tags:'Clear / refractive<br>Optical', swatch:GLASS_SWATCH, controls:GLASS_CONTROLS,",
-    "{n:'05', name:'Glass', tags:'Clear / refractive<br>Optical', swatch:GLASS_SWATCH,")
-rep("make:() => glassMaterial({ior:1.52, split:0.008, rough:0.0, sheen:0, haze:0, rainbow:0.06})}",
-    GLASS["make:() => glassMaterial({ior:1.52, split:0.008, rough:0.0, sheen:0, haze:0, rainbow:0.06})}"])
-rep("{n:'06', name:'Frosted glass', tags:'Milky / diffused<br>Soft light', controls:GLASS_CONTROLS,",
-    "{n:'06', name:'Frosted glass', tags:'Milky / diffused<br>Soft light',")
-rep("make:() => glassMaterial({ior:1.5, split:0.006, rough:0.3, sheen:0, haze:0.4, rainbow:0.05})}",
-    """make:() => phys({color:0xf4f6f8, metalness:0, roughness:0.42, transmission:1, thickness:1.2, ior:1.5, envMapIntensity:1.1}, 0, {uSmudge:0.05}),
-   controls:[C('Tint', '#f4f6f8'), P('roughness', 'Frost', 0.1, 0.8, 0.01), P('thickness', 'Thickness', 0, 3, 0.01), P('transmission', 'Clarity', 0, 1, 0.01)]}""")
-rep("{n:'07', name:'Acrylic', tags:'Clear plastic<br>Strong color split', controls:GLASS_CONTROLS,",
-    "{n:'07', name:'Acrylic', tags:'Clear plastic<br>Strong color split',")
-rep("make:() => glassMaterial({ior:1.49, split:0.04, rough:0.01, sheen:0, haze:0.03, rainbow:0.35})}",
-    """make:() => phys({color:0xffffff, metalness:0, roughness:0.04, transmission:1, thickness:1.4, ior:1.49, dispersion:6, envMapIntensity:1.2}, 0, {uSmudge:0.03}),
-   controls:[C('Tint', '#ffffff'), P('dispersion', 'Color split', 0, 12, 0.1), P('thickness', 'Thickness', 0, 3, 0.01), P('roughness', 'Roughness', 0, 0.6, 0.01)]}""")
-rep("""   controls:[U('uRibbon', 'Inner ribbons', 0, 2, 0.01), ...GLASS_CONTROLS],
-   make:() => glassMaterial({ior:1.5, split:0.03, rough:0.0, sheen:0.18, haze:0.0, rainbow:0.12, ribbon:1.5})},""",
-    """   make:() => phys({color:0xffffff, metalness:0, roughness:0.05, transmission:1, thickness:1.2, ior:1.6, dispersion:4,
-     iridescence:1, iridescenceIOR:1.8, iridescenceThicknessRange:[200, 900], envMapIntensity:1.3}, 0, {uSmudge:0.02}),
-   controls:[P('iridescence', 'Rainbow film', 0, 1, 0.01), P('dispersion', 'Color split', 0, 10, 0.1), P('roughness', 'Roughness', 0, 0.6, 0.01)]},""")
-
-# ---------------- oil (a rainbow film): the crystal page traces a hollow film; devices get a thin clear shell whose
-# rainbow film thickness swirls and drains thin toward the top (pattern 14)
-rep("""   make:() => soapMaterial({swirl:1, flow:.7, thick:560, gain:5}),
-   controls:[U('uSwirl', 'Swirl', 0, 2, 0.01), U('uFlowSpd', 'Flow speed', 0, 4, 0.01), U('uThick', 'Film thickness', 150, 1400, 1), U('uGain', 'Color strength', 1, 25, 0.1)]},""",
-"""   make:() => phys({color:0xffffff, metalness:0, roughness:0.03, clearcoat:1, clearcoatRoughness:0.02, envMapIntensity:1.3},
-     14, {uScale:1, uVein:1, uFlow:560, uCoatBump:1, uSmudge:0}),
-   controls:[Q('uVein', 'Swirl', 0, 2, 0.01), Q('uFlow', 'Film thickness', 150, 1400, 1), Q('uScale', 'Swirl size', 0.3, 2.5, 0.01), Q('uCoatBump', 'Color strength', 0, 2, 0.01)]},""")
-rep("""  13: `vec4 stones(vec3 p){""", """  14: `float pD;
-  vec3 proc(vec3 p, inout float r, inout float h){
-    vec3 q = p * uScale * .6 + uSeed;
-    q += vec3(snoise3(q * .7), snoise3(q * .7 + 5.2), snoise3(q * .7 + 9.1)) * 1.5 * uVein;
-    float sw = snoise3(q * .9) * .8 + snoise3(q * 2.2 + 4.) * .2;
-    float hgt = clamp(p.y / 2.2, -1., 1.);
-    pD = uFlow * mix(1.3, .12, smoothstep(-1.1, 1.1, hgt + sw * .45 * uVein)) * (1. + .5 * sw * uVein);
-    return vec3(1.);
-  }
-  // the colors a soap film pD nanometres thick reflects, painted over a dark glossy body
-  void procLate(inout vec3 c, vec3 n, vec3 v){
-    float cosi = clamp(dot(n, v), 0., 1.), cosT = sqrt(1. - (1. - cosi * cosi) / 1.769);
-    float F = .02 + .98 * pow(1. - cosi, 5.);
-    vec3 acc = vec3(0.), ws = vec3(0.);
-    for (int i = 0; i < 9; i++){
-      float lam = 400. + float(i) * 37.5, cd = cos(16.713 * pD * cosT / lam);
-      float R = 2. * F * (1. - cd) / (1. + F * F - 2. * F * cd);
-      vec3 w = vec3(exp(-pow((lam - 600.) / 42., 2.)) + .3 * exp(-pow((lam - 440.) / 24., 2.)),
-                    exp(-pow((lam - 545.) / 40., 2.)), exp(-pow((lam - 452.) / 30., 2.)));
-      acc += R * w; ws += w;
-    }
-    vec3 f = acc / ws; float l = dot(f, vec3(.3333)); f = max(l + (f - l) * 1.8, 0.);
-    f = 1. - exp(-f * 9.);
-    c = vec3(.02) + f * .55 * uCoatBump;
-    pEmit = f * .1 * uCoatBump;
-  }`,
-  13: `vec4 stones(vec3 p){""")
-
-# ---------------- devices replace the crystal shapes
-DEV = r'''// ---------- devices: rounded bodies built in code. Sizes are in the same units as the
+// ---------- devices: rounded bodies built in code. Sizes are in the same units as the
 // crystal's, so every material's 3D pattern keeps its scale.
-let mesh, wrap, current, device, bodies = [];
+import * as THREE from 'three';
+import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
+import {$, wake} from '../core/util.js';
+import {page, state} from '../core/state.js';
+import {scene} from '../core/renderer.js';
+import {HOME, goal, stopFling, view} from '../core/turntable.js';
+import {BURST, transition} from '../core/transition.js';
+import {bloom} from '../core/post.js';
+import {fromHash, show} from '../core/library-ui.js';
+import {MATERIALS} from '../materials/library.js';
+import {warmUp} from '../core/loop.js';
+
+let device, bodies = [];
+const devBox = new THREE.Box3(), NO_TURN = new THREE.Matrix4();
+page.paint = mat => { for (const b of bodies) b.material = mat; };
+page.tags = m => `${device.name} · ${m.tags.replace(/<br>| \/ /g, ' · ')}`;
+page.caustic = () => state.current?.mat?.transmission > 0 ? 1 : 0;   // only see-through materials focus light
+page.shadowBox = () => [devBox.setFromObject(state.wrap), NO_TURN];
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const seeded = a => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t ^= t + Math.imul(t ^ t >>> 7, 61 | t); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
@@ -437,21 +303,21 @@ function setDevice(D){
   wake();
   device = D;
   if (!D.group) buildDevice(D);
-  bodies = D.bodies; mesh = bodies[0];
-  if (wrap) scene.remove(wrap);
-  wrap = new THREE.Group(); scene.add(wrap); wrap.add(D.group);
-  if (current) for (const b of bodies) b.material = current.mat;
+  bodies = D.bodies; state.mesh = bodies[0];
+  if (state.wrap) scene.remove(state.wrap);
+  state.wrap = new THREE.Group(); scene.add(state.wrap); state.wrap.add(D.group);
+  if (state.current) for (const b of bodies) b.material = state.current.mat;
   // turn it on its side if asked, center it, then scale it to the frame
   const g = D.group;
   g.rotation.z = turned() ? Math.PI / 2 : 0; g.position.set(0, 0, 0);
-  wrap.updateMatrixWorld(true);
+  state.wrap.updateMatrixWorld(true);
   g.position.sub(new THREE.Box3().setFromObject(g).getCenter(V(0, 0, 0)));
-  wrap.scale.setScalar(D.size * (turned() ? .9 : 1));
+  state.wrap.scale.setScalar(D.size * (turned() ? .9 : 1));
   $('orient').hidden = !D.turns; $('orient').setAttribute('aria-pressed', turned());
-  Object.assign(HOME, {pitch:D.pitch, yaw:D.yaw}); Object.assign(goal, HOME); Object.assign(view, {pitch:D.pitch, yaw:D.yaw}); fling = 0;
+  Object.assign(HOME, {pitch:D.pitch, yaw:D.yaw}); Object.assign(goal, HOME); Object.assign(view, {pitch:D.pitch, yaw:D.yaw}); stopFling();
   drawScreen();
   $('devs').value = DEVICES.indexOf(D); $('devsv').textContent = D.name;
-  if (current) $('mtags').textContent = `${D.name} · ${current.tags.replace(/<br>/g, ' · ')}`;
+  if (state.current) $('mtags').textContent = `${D.name} · ${state.current.tags.replace(/<br>| \/ /g, ' · ')}`;
 }
 $('devs').innerHTML = DEVICES.map((x, i) => `<option value="${i}">${x.name}</option>`).join('');
 $('devs').addEventListener('change', e => { const D = DEVICES[+e.target.value]; $('devsv').textContent = D.name; transition(BURST, () => setDevice(D)); });
@@ -491,73 +357,13 @@ let toastTimer;
 function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 1800); }
 document.fonts?.load('600 80px Inter').then(() => device && !userImage && drawScreen());
 
-'''
-cut("// ---------- crystal shapes.", "let studioTimer;", DEV + "let studioTimer;", keep_end=False)
 
-rep("  box([0, .15, 1], .9, .35, 0.15);                // big soft fill from the camera side",
-    "  box([0, .32, 1], 1.05, .42, 0.75, 0xffffff, soft);   // a big soft gradient behind the camera: the product-shot sheen on flat faces\n  box([0, .95, -.3], .8, .06, 2.2);               // a thin top strip: crisp highlights along the edges")
-rep("const paintAll = mat => { mesh.material = mat; };", "const paintAll = mat => { for (const b of bodies) b.material = mat; };")
-INIT = '''bloom.threshold = 1.02;
+// ---------- start
+bloom.threshold = 1.02;
 setDevice(DEVICES[0]);
 $('load').remove();
 show(fromHash() || MATERIALS[15]);
 setTimeout(warmUp, 1500);
 setInterval(() => { if (!userImage) drawScreen(); }, 30000);   // keep the clock on the wallpaper current
-'''
-cut("const glb = Uint8Array.from(", "}, () => { $('load').textContent = 'The crystal model could not load.'; });\n", INIT)
 
-# view and motion: spin off by default, the device sits still at a three-quarter angle
-rep("const view = {yaw:0.35, pitch:0, dist:10.5, spin:!reduce};", "const view = {yaw:-0.35, pitch:0, dist:10.5, spin:false};")
-rep("{n:'01', name:'Chrome'", "{n:'01', name:'Chrome'")
-rep('<button class="dk" id="spin" aria-pressed="true">', '<button class="dk" id="spin" aria-pressed="false">')
-
-# show(): paint every body, tags include the device
-rep("  mesh.material = m.mat;\n", "  for (const b of bodies) b.material = m.mat;\n")
-rep("  $('mtags').textContent = m.tags.replace(/<br>/g, ' · ');", "  $('mtags').textContent = `${device.name} · ${m.tags.replace(/<br>/g, ' · ')}`;")
-
-# shadow on the backdrop: from the whole device
-rep("""    const bb = mesh.geometry.boundingBox; let x0 = 1, x1 = 0, y0 = 1, y1 = 0;
-    for (let k = 0; k < 8; k++) {
-      corner.set(k & 1 ? bb.max.x : bb.min.x, k & 2 ? bb.max.y : bb.min.y, k & 4 ? bb.max.z : bb.min.z)
-        .applyMatrix4(mesh.matrixWorld).project(camera);""",
-"""    const bb = devBox.setFromObject(wrap); let x0 = 1, x1 = 0, y0 = 1, y1 = 0;
-    for (let k = 0; k < 8; k++) {
-      corner.set(k & 1 ? bb.max.x : bb.min.x, k & 2 ? bb.max.y : bb.min.y, k & 4 ? bb.max.z : bb.min.z).project(camera);""")
-rep("const inv = new THREE.Matrix4(), toView = new THREE.Matrix4(), corner = new THREE.Vector3();",
-    "const inv = new THREE.Matrix4(), toView = new THREE.Matrix4(), corner = new THREE.Vector3(), devBox = new THREE.Box3();")
-rep("    BGP.uCaustic.value = u ? 1 : 0;", "    BGP.uCaustic.value = current?.mat?.transmission > 0 ? 1 : 0;")
-
-# export: render once at high resolution, centered, without the panel offset
-rep("const fit = () => {\n  wake();\n  const w = stage.clientWidth, h = stage.clientHeight;",
-    "const fit = (exporting = false) => {\n  wake();\n  const w = stage.clientWidth, h = stage.clientHeight;")
-rep("const renderer = new THREE.WebGLRenderer({canvas, antialias:false, powerPreference:'high-performance'});", "const renderer = new THREE.WebGLRenderer({canvas, antialias:false, alpha:true, powerPreference:'high-performance'});   // alpha: for transparent PNGs")
-rep("  camera.setViewOffset(w, h, dx, dy, w, h);", "  if (exporting) camera.clearViewOffset(); else camera.setViewOffset(w, h, dx, dy, w, h);")
-rep("const ro = new ResizeObserver(() => fit()); ro.observe(stage);", """const ro = new ResizeObserver(() => fit()); ro.observe(stage);
-
-let clearBg = false;
-$('clearbg').addEventListener('click', e => { clearBg = !clearBg; e.currentTarget.setAttribute('aria-pressed', clearBg); });
-$('export').addEventListener('click', () => {
-  const pr = renderer.getPixelRatio(), w = stage.clientWidth, h = stage.clientHeight;
-  const k = Math.min(3, 4096 / Math.max(w, h));
-  dissolve.enabled = false;
-  const amt = grain.uniforms.uAmt.value, vig = grain.uniforms.uVig.value, bg = scene.background, clear = clearBg;
-  if (clear) { scene.background = null; renderer.setClearColor(0x000000, 0); bloom.enabled = false; grain.uniforms.uVig.value = 0; }
-  renderer.setPixelRatio(k); composer.setPixelRatio(k); fit(true);
-  composer.render();
-  if (clear) { scene.background = bg; renderer.setClearColor(0x000000, 1); bloom.enabled = true; grain.uniforms.uVig.value = vig; }
-  const filename = `${device.name}-${slug(current)}${clear ? '-transparent' : ''}.png`.toLowerCase();
-  canvas.toBlob(async blob => {
-    try {
-      const dl = window.claude?.use ? await window.claude.use('downloads') : null;
-      if (dl) { await dl.save({filename, data:blob}); toast('PNG saved'); }
-      else if (window.claude?.use) toast('Saving is not available here');
-      else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click(); toast('PNG saved'); }
-    } catch (err) { if (err?.code !== 'declined') toast(err?.code === 'rate_limited' ? 'One moment, then try again' : 'The PNG could not be saved'); }
-  }, 'image/png');   // the snapshot is taken now, before the next frame
-  renderer.setPixelRatio(pr); composer.setPixelRatio(pr); grain.uniforms.uAmt.value = amt; fit();
-});""")
-
-open(DST, "w").write(s)
-print("wrote", DST, len(s))
-for bad in ["crystal-glb", "setShape", "SHAPES", "reroll", "GLTFLoader"]:
-    if bad in s: print("LEFTOVER:", bad, s.count(bad))
+export {device, toast};

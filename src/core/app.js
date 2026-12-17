@@ -1,0 +1,24 @@
+// The shared app, in load order. Each page imports its config first, then this, then its own parts.
+import './util.js';
+import './uniforms.js';
+import '../materials/noise.js';
+import '../materials/glass.js';
+import '../materials/soap.js';
+import '../materials/plastic.js';
+import '../materials/controls.js';
+import '../materials/solid.js';
+import '../materials/textures.js';
+import '../materials/library.js';
+import './renderer.js';
+import './backdrop.js';
+import './post.js';
+import './transition.js';
+import './turntable.js';
+import './backdrop-ui.js';
+import './swatch.js';
+import './library-ui.js';
+import './lighting.js';
+import './panel.js';
+import './effects.js';
+import './motion-ui.js';
+import './loop.js';
