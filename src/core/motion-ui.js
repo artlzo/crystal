@@ -14,18 +14,18 @@ const MCTL = [
 ];
 for (const c of MCTL) $(c.k === 'fade' || c.k === 'every' ? 'cyclerows' : 'motionrows').insertAdjacentHTML('beforeend', `<label class="dk${c.bi ? ' bi' : ''}" id="m-${c.k}"><span class="fill"></span><span class="ticks"></span>
   <span class="lab">${c.label}</span><output class="val"></output><input type="range" min="${c.min}" max="${c.max}" step="${c.step}" aria-label="${c.label}"></label>`);
-function setMotion(k, v){
+function setMotion(k, v, start = false){
   const c = MCTL.find(x => x.k === k), row = $('m-' + k);
   motion[k] = +v; row.querySelector('input').value = v; row.querySelector('.val').textContent = c.fmt ? c.fmt(v) : (+v).toFixed(2);
   sliderPos(row, c, v);
   if (k === 'every' && cycleTimer) startCycle();
-  if (k === 'rpm' && +v !== 0 && !view.spin) $('spin').click();   // moving the speed turns spinning on
+  if (k === 'rpm' && +v !== 0 && !view.spin && !start) $('spin').click();   // moving the speed turns spinning on
   saveMotion(); wake();
 }
 for (const c of MCTL) {
   const row = $('m-' + c.k);
   row.querySelector('input').addEventListener('input', e => setMotion(c.k, e.target.value));
   row.addEventListener('dblclick', () => setMotion(c.k, MOTION_DEF[c.k]));   // double-click: back to default
-  setMotion(c.k, motion[c.k]);
+  setMotion(c.k, motion[c.k], true);   // the saved values: no side effects
 }
 $('reset').addEventListener('click', goHome);

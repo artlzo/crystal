@@ -1,8 +1,6 @@
 // The crystal library page.
 import '../styles/app.css';
 import './config.js';
-import '../core/app.js';
-import './shapes.js';
-import './text.js';
-import './morph.js';
-import './model.js';
+// The shared app reads the page's config as it loads, so it loads only once the config is in.
+// (A plain import can't promise that: a production build may run shared code first.)
+await import('./parts.js');

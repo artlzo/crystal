@@ -18,7 +18,9 @@ export default defineConfig({
     chunkSizeWarningLimit:900,    // three.js on its own is about 680 kB
     rollupOptions:{
       input:{crystal:resolve(__dirname, 'index.html'), devices:resolve(__dirname, 'devices.html')},
-      output:{manualChunks:id => id.includes('node_modules/three') ? 'three' : id.includes('/src/core/') || id.includes('/src/materials/') ? 'app' : undefined},
+      // state.js gets a chunk of its own: each page's config fills it in before the app chunk runs
+      output:{manualChunks:id => id.includes('node_modules/three') ? 'three' : id.endsWith('/src/core/state.js') ? 'state'
+        : id.includes('/src/core/') || id.includes('/src/materials/') ? 'app' : undefined},
     },
   },
 });
