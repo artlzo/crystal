@@ -10,9 +10,8 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const renderer = new THREE.WebGLRenderer({canvas, antialias:false, alpha:true, powerPreference:'high-performance'});   // alpha: for transparent exports
 const small = matchMedia('(max-width: 860px)').matches;
 // sharpness adapts to the machine: start at 1.5x, step down while frames run slow, back up when there is room
-// (an ordinary 1x monitor starts at 1x and climbs to 2x if there is room: finer than its pixels, so edges come out smooth)
-const MAX_PR = small ? Math.min(devicePixelRatio, 1.5) : 2, MIN_PR = Math.min(0.75, MAX_PR);
-state.pr = Math.min(devicePixelRatio, MAX_PR, 1.5); state.prCeil = MAX_PR + 0.25;   // never climb back to a level that ran slow
+const MAX_PR = Math.min(devicePixelRatio, small ? 1.5 : 2), MIN_PR = Math.min(0.75, MAX_PR);
+state.pr = Math.min(MAX_PR, 1.5); state.prCeil = MAX_PR + 0.25;   // never climb back to a level that ran slow
 renderer.setPixelRatio(state.pr);
 renderer.toneMapping = THREE.AgXToneMapping;
 renderer.toneMappingExposure = 1.1;
