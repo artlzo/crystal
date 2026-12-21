@@ -10,6 +10,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "lucide-static": "^1.94.0",
+    "mediabunny": "^1.66.8",
     "three": "0.170.0"
   },
   "devDependencies": {

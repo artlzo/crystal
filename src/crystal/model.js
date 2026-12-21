@@ -3,13 +3,14 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {later, page, state} from '../core/state.js';
 import {$} from '../core/util.js';
 import {PLANES} from '../core/uniforms.js';
-import {MATERIALS} from '../materials/library.js';
+import {MATERIALS, slug} from '../materials/library.js';
 import {scene} from '../core/renderer.js';
 import {fromHash, show} from '../core/library-ui.js';
 import {warmUp} from '../core/loop.js';
 import {SHAPES, V} from './shapes.js';
 import {centered, setShape} from './text.js';
 
+page.fileName = () => `crystal-${slug(state.shape)}-${slug(state.current)}`;
 page.paint = mat => { state.mesh.material = mat; };
 page.shadowBox = () => [state.mesh.geometry.boundingBox, state.mesh.matrixWorld];
 

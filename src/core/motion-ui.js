@@ -1,7 +1,7 @@
 import {$, wake} from './util.js';
 import {MOTION_DEF, motion, saveMotion} from './transition.js';
 import {goHome, view} from './turntable.js';
-import {cycleTimer, startCycle} from './library-ui.js';
+import {cycleAt, startCycle} from './library-ui.js';
 import {onSlider, showSlider, sliderRow} from './rows.js';
 
 $('spin').addEventListener('change', e => { view.spin = e.target.checked; });
@@ -16,7 +16,7 @@ for (const c of MCTL) $(c.k === 'fade' || c.k === 'every' ? 'cyclerows' : 'motio
 function setMotion(k, v, start = false){
   const c = MCTL.find(x => x.k === k), row = $('m-' + k);
   motion[k] = +v; showSlider(row, v, c.fmt ? c.fmt(v) : (+v).toFixed(2));
-  if (k === 'every' && cycleTimer) startCycle();
+  if (k === 'every' && cycleAt) startCycle();
   if (k === 'rpm' && +v !== 0 && !view.spin && !start) $('spin').click();   // moving the speed turns spinning on
   saveMotion(); wake();
 }

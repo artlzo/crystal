@@ -31,15 +31,15 @@
       <button role="tab" id="tab-fx" aria-selected="false" tabindex="-1" aria-controls="pane-fx">Effects</button>
     </div>
     <button class="aa-icon-btn" data-variant="ghost" id="collapse" aria-expanded="true" aria-label="Hide controls">
-      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 4.5h6M11.5 4.5h2M2.5 11.5h2M7.5 11.5h6"/><circle cx="10" cy="4.5" r="1.5"/><circle cx="6" cy="11.5" r="1.5"/></svg>
+      <i data-icon="sliders-horizontal" aria-hidden="true"></i>
     </button>
   </div>
   <div class="picker">
     <span class="aa-material-dot" id="swatch"></span>
     <div class="aa-group" role="group" aria-label="Material">
-      <button class="aa-icon-btn" id="mprev" aria-label="Previous material"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9.5 4.5 6 8l3.5 3.5"/></svg></button>
+      <button class="aa-icon-btn" id="mprev" aria-label="Previous material"><i data-icon="chevron-left" aria-hidden="true"></i></button>
       <div class="aa-select"><select id="lib" aria-label="Material"></select></div>
-      <button class="aa-icon-btn" id="mnext" aria-label="Next material"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6.5 4.5 10 8l-3.5 3.5"/></svg></button>
+      <button class="aa-icon-btn" id="mnext" aria-label="Next material"><i data-icon="chevron-right" aria-hidden="true"></i></button>
     </div>
   </div>
   <div class="scroll aa-sections" id="pane-design" role="tabpanel" aria-labelledby="tab-design">
@@ -64,14 +64,19 @@
   </div>
   <div class="scroll aa-sections" id="pane-motion" role="tabpanel" aria-labelledby="tab-motion" hidden>
 <!-- include motion-common.html -->
+<!-- include video.html -->
   </div>
 <!-- include pane-fx.html -->
   <div class="foot">
-  <div class="aa-row"><span class="aa-label">Transparent background</span><label class="aa-switch"><input type="checkbox" role="switch" id="clearbg" aria-label="Transparent background"><span class="aa-switch-track"></span></label></div>
-  <button class="aa-btn" data-variant="primary" data-size="lg" id="export"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg>Export PNG</button>
+    <div class="aa-row"><span class="aa-label">Transparent</span><label class="aa-switch"><input type="checkbox" role="switch" id="clearbg" aria-label="Transparent background"><span class="aa-switch-track"></span></label></div>
+    <div class="aa-progress" id="exportbar" role="progressbar" aria-label="Exporting video" aria-valuemin="0" aria-valuemax="100" hidden></div>
+    <div class="aa-actions" data-fill>
+      <button class="aa-btn" id="exportvideo"><i data-icon="video" aria-hidden="true"></i><span id="exportvideov">Export video</span></button>
+      <button class="aa-btn" data-variant="primary" id="export"><i data-icon="image-down" aria-hidden="true"></i>Export PNG</button>
+    </div>
   </div>
 </section>
-<div class="drop"><div class="aa-drop" data-over><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 10.5v-8M4.5 6 8 2.5 11.5 6M3 13.5h10"/></svg><b>Drop to put it on the screen</b></div></div>
+<div class="drop"><div class="aa-drop" data-over><i data-icon="image-up" aria-hidden="true"></i><b>Drop to put it on the screen</b></div></div>
 <script type="module" src="/src/devices/main.js"></script>
 </body>
 </html>

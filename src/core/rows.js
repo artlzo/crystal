@@ -41,6 +41,4 @@ function onColor(row, set, done = () => {}){
 const showSeg = (seg, v) => { for (const r of seg.querySelectorAll('input')) r.checked = r.value === v; };
 const onSeg = (seg, set) => seg.addEventListener('change', e => set(e.target.value));
 
-const toast = text => AA.toast(text, {duration:2400});
-
-export {colorRow, onColor, onSeg, onSlider, showColor, showSeg, showSlider, sliderRow, toast};
+export {colorRow, onColor, onSeg, onSlider, showColor, showSeg, showSlider, sliderRow};

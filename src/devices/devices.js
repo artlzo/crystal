@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 import {$, wake} from '../core/util.js';
 import {page, state} from '../core/state.js';
+import {toast} from '../core/save.js';
 import {scene} from '../core/renderer.js';
 import {HOME, goal, stopFling, view} from '../core/turntable.js';
 import {BURST, transition} from '../core/transition.js';
@@ -11,7 +12,7 @@ import {bloom} from '../core/post.js';
 import {fromHash, show} from '../core/library-ui.js';
 import {MATERIALS} from '../materials/library.js';
 import {warmUp} from '../core/loop.js';
-import {onSeg, showSeg, toast} from '../core/rows.js';
+import {onSeg, showSeg} from '../core/rows.js';
 
 let device, bodies = [];
 const devBox = new THREE.Box3(), NO_TURN = new THREE.Matrix4();

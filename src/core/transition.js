@@ -34,11 +34,11 @@ const dissolve = new ShaderPass({
       float w = .05, t = uP * (1. + 2. * w) - w;
       float a = smoothstep(m - w, m + w, t);
       vec4 now = texture2D(tDiffuse, vUv), old = texture2D(tOld, vUv);
-      vec3 c = mix(old.rgb, now.rgb, a);
+      vec4 c = mix(old, now, a);
       float edge = uKind > .5 && uKind < 1.5 ? crack * exp(-pow((t - m) / .18, 2.)) * 1.2
                  : exp(-pow((t - m) / (w * .6), 2.)) * sin(3.1416 * uP);
       vec3 tint = mix(vec3(1.), .5 + .5 * cos(6.2832 * (m * 1.5 + vec3(0., .33, .67))), .45);
-      gl_FragColor = vec4(c + tint * edge * .11, 1.);
+      gl_FragColor = vec4(c.rgb + tint * edge * .11 * c.a, c.a);   // see-through stays see-through
     }`});
 dissolve.enabled = false;
 composer.addPass(dissolve);

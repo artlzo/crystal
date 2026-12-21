@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {$, wake} from '../core/util.js';
+import {$, now, wake} from '../core/util.js';
 import {MAXP, MORPHU} from '../core/uniforms.js';
 import {MATERIALS} from '../materials/library.js';
 import {BURST, calm, dissolve, pendingSwitch, transition} from '../core/transition.js';
@@ -132,26 +132,26 @@ function startMorph(S){
   state.mesh.geometry = g; state.mesh.morphTargetInfluences = [0, 0]; state.mesh.frustumCulled = false;
   if (oldGeo) oldGeo.dispose(); if (oldTex) oldTex.dispose();
   const bb = dB.geo.boundingBox;
-  M = {S, d:dB, A, B, Rs, sA, sB, sNow:sA, geo:g, t0:performance.now() / 1000, t:0, w:0,
+  M = {S, d:dB, A, B, Rs, sA, sB, sNow:sA, geo:g, t0:now(), t:0, w:0,
        spanA:state.activeSpan.slice(), spanB:[(bb.min.y + bb.max.y) / 2, (bb.max.y - bb.min.y) / 2]};
-  state.shape = S; $('shapes').value = SHAPES.indexOf(S); $('shapesv').textContent = S.name;
+  state.shape = S; $('shapes').value = SHAPES.indexOf(S);
   stepMorph(M.t0);
 }
 function finishMorph(){
   const {S, d, geo} = M; M = null;
   setShape(S, d); state.mesh.morphTargetInfluences = [0, 0]; state.mesh.frustumCulled = true;
   geo.dispose();
-  autoNext = performance.now() / 1000 + MORPH.hold; restartMorphBar();
+  autoNext = now() + MORPH.hold; restartMorphBar();
 }
-function stepMorph(now){
+function stepMorph(time){
   if (!M) {
-    if (MORPH.auto && state.mesh && pointers.size === 0 && now >= autoNext && !pendingSwitch && !dissolve.enabled) {
+    if (MORPH.auto && state.mesh && pointers.size === 0 && time >= autoNext && !pendingSwitch && !dissolve.enabled) {
       const list = SHAPES.filter(morphable);
       changeShape(list[(list.indexOf(state.shape) + 1) % list.length]);
     }
     return;
   }
-  const p = Math.min((now - M.t0) / MORPH.time, 1);
+  const p = Math.min((time - M.t0) / MORPH.time, 1);
   const t = M.t = morphEase(p), w = M.w = MORPH.puff * .9 * Math.sin(Math.PI * p);
   state.mesh.morphTargetInfluences[0] = (1 - w) * t; state.mesh.morphTargetInfluences[1] = w;
   MORPHU.uMorph.value.x = t; MORPHU.uMorph.value.y = w;
@@ -185,10 +185,10 @@ function showMorphToggles(){
 onSeg($('morphon'), v => { MORPH.on = v === 'morph'; saveMorph(); });
 $('morphauto').addEventListener('change', e => {
   MORPH.auto = e.target.checked; showMorphToggles(); saveMorph(); wake();
-  autoNext = performance.now() / 1000 + (MORPH.auto ? .35 : 0); restartMorphBar();
+  autoNext = now() + (MORPH.auto ? .35 : 0); restartMorphBar();
 });
 showMorphToggles();
-autoNext = performance.now() / 1000 + 2;
+autoNext = now() + 2;
 setTimeout(prepShapes, 2500);
 
 // fetch the fonts early so picking "Your text" is instant

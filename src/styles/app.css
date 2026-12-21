@@ -14,6 +14,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 
 /* on the stage: a quiet mark top left, the material's name bottom left like a label on a gallery wall.
    data-aa-theme on the stage follows the background, so the text reads on light scenes too */
+.stage[data-aa-theme=light]{--aa-content-secondary:var(--aa-content-primary)}   /* gray text gets lost on a colored scene */
 .brand,.title,.hint{position:absolute;left:var(--aa-space-5);pointer-events:none;transition:color var(--aa-motion-base)}
 .brand{top:var(--aa-space-5);display:flex;align-items:center;gap:var(--aa-space-2);font-weight:var(--aa-font-weight-medium)}
 .brand i{width:10px;height:10px;border-radius:3px;background:linear-gradient(90deg,#c21bd0,#ff2d6f,#ff7a1a,#ffd21a,#45e07a,#18b8ff,#2f6bff)}
@@ -32,10 +33,15 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .scroll{overflow-y:auto;border-top:1px solid var(--aa-border-primary);scrollbar-width:thin}
 .stackhead{padding-block:var(--aa-space-1);border-bottom:1px solid var(--aa-border-primary)}
 .min .scroll,.min .picker{display:none}
+/* export, pinned under the pane. While a video exports, the canvas shows each frame at the video's own shape */
+.foot{flex:none;display:grid;gap:var(--aa-space-2);padding:var(--aa-space-3);border-top:1px solid var(--aa-border-primary)}
+.exporting .stage{cursor:default}.exporting canvas{object-fit:contain;pointer-events:none}
+#panel [inert]{opacity:.45}
+
 .slide{display:flex;align-items:center;gap:var(--aa-space-2)}
 .slide .aa-value{flex:none;min-width:6ch}
 .aa-xy{max-width:none;aspect-ratio:2}   /* 360 degrees around, 180 up and down */
-.fx summary>svg{width:var(--aa-icon);height:var(--aa-icon);flex:none;margin-right:var(--aa-space-1)}
+.fx summary>[data-icon]{font-size:var(--aa-icon);margin-right:var(--aa-space-1)}
 .fx.off .aa-collapse-body{opacity:.45}
 
 /* how long until the next material or shape: shown only while cycling or morphing */

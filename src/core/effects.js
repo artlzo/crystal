@@ -1,18 +1,10 @@
 import {$, wake} from './util.js';
 import {grain} from './post.js';
+import {icon} from './icons.js';
 import {colorRow, onColor, onSlider, showColor, showSlider, sliderRow} from './rows.js';
 
 // ---------- effects: a stack of looks applied over the whole picture (remembered between visits)
-const IC = {
-  adjust:'<path d="M2.5 5h6M11.5 5h2M2.5 11h2M7.5 11h6"/><circle cx="10" cy="5" r="1.5"/><circle cx="6" cy="11" r="1.5"/>',
-  grain:'<circle cx="4" cy="4" r=".8"/><circle cx="8" cy="5" r=".8"/><circle cx="12" cy="3.5" r=".8"/><circle cx="5" cy="8.5" r=".8"/><circle cx="10" cy="9" r=".8"/><circle cx="3.5" cy="12.5" r=".8"/><circle cx="8" cy="12" r=".8"/><circle cx="12.5" cy="12.5" r=".8"/>',
-  noise:'<path d="M2 9c1.2-3 2.2 3 3.4 0s2.2-3 3.4 0 2.2 3 3.4 0 1.2-1 1.8-.5"/>',
-  vignette:'<rect x="2.5" y="2.5" width="11" height="11" rx="2.5"/><ellipse cx="8" cy="8" rx="3.2" ry="2.6"/>',
-  chroma:'<circle cx="6.5" cy="8" r="3.5"/><circle cx="9.5" cy="8" r="3.5"/>',
-  sharpen:'<path d="M8 2.5 13.5 13h-11z"/>',
-  duotone:'<circle cx="8" cy="8" r="5.5"/><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/>',
-  leak:'<circle cx="8" cy="8" r="2.5"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/>',
-};
+const IC = {adjust:'sliders-horizontal', grain:'grip', noise:'audio-waveform', vignette:'focus', chroma:'blend', sharpen:'triangle', duotone:'contrast', leak:'sun'};
 const LOOKS = {
   raw:{name:'None (Raw)', uGrade:0, uCurve:0, uFade:0, uSplit:0, uMono:0},
   vivid:{name:'Vivid', uGrade:1, uCurve:0, uFade:0, uSplit:0, uMono:0},
@@ -75,18 +67,15 @@ function applyFx(){
   }
   wake();
 }
-const EYE = '<path d="M1.8 8s2.3-4.3 6.2-4.3S14.2 8 14.2 8 11.9 12.3 8 12.3 1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/>';
-const EYE_OFF = EYE + '<path d="M2.5 2.5l11 11"/>';
-const svg = (d, w = 1.5) => `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const fmt = (p, v) => p.fmt ? p.fmt(v) : (+v).toFixed(p.step < .01 ? 3 : 2).replace(/^-?0\.00$/, '0');
 function renderFx(){
   const list = $('fxlist'); list.innerHTML = '';
   fx.stack.forEach((e, i) => {
     const D = FX[e.t], card = document.createElement('details');
     card.className = 'aa-collapse fx' + (e.on ? '' : ' off'); card.open = e.open;
-    card.innerHTML = `<summary>${svg(IC[e.t])}${D.name}<span class="aa-collapse-actions">
-      ${D.fixed ? '' : `<button class="aa-icon-btn rm" data-variant="ghost" aria-label="Remove ${D.name}">${svg('<path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>')}</button>`}
-      <button class="aa-icon-btn eye" data-variant="ghost" aria-label="${e.on ? 'Hide' : 'Show'} ${D.name}">${svg(e.on ? EYE : EYE_OFF)}</button></span></summary>
+    card.innerHTML = `<summary>${icon(IC[e.t])}${D.name}<span class="aa-collapse-actions">
+      ${D.fixed ? '' : `<button class="aa-icon-btn rm" data-variant="ghost" aria-label="Remove ${D.name}">${icon('x')}</button>`}
+      <button class="aa-icon-btn eye" data-variant="ghost" aria-label="${e.on ? 'Hide' : 'Show'} ${D.name}">${icon(e.on ? 'eye' : 'eye-off')}</button></span></summary>
       <div class="aa-collapse-body"></div>`;
     const rows = card.querySelector('.aa-collapse-body');
     if (e.t === 'adjust') {
@@ -107,7 +96,7 @@ function renderFx(){
       }
     }
     const reset = document.createElement('button'); reset.className = 'aa-btn';
-    reset.innerHTML = `${svg('<path d="M3 8a5 5 0 1 0 1.5-3.5M3 3v2.5h2.5"/>')} Reset`;
+    reset.innerHTML = `${icon('rotate-ccw')} Reset`;
     reset.addEventListener('click', () => { const f = fresh(e.t); e.v = f.v; if (e.t === 'adjust') fx.look = DEFAULT_FX().look; applyFx(); saveFx(); renderFx(); });
     rows.append(reset);
     card.querySelector('.eye').addEventListener('click', () => { e.on = !e.on; applyFx(); saveFx(); renderFx(); });
@@ -116,12 +105,13 @@ function renderFx(){
     list.append(card);
   });
   $('fxempty').hidden = fx.stack.length > 1;
-  $('fxmenu').innerHTML = Object.entries(FX).filter(([, D]) => !D.fixed).map(([t, D]) =>
-    `<button role="menuitem" data-t="${t}" ${fx.stack.some(e => e.t === t) ? 'disabled' : ''}>${svg(IC[t])}${D.name}</button>`).join('');
+  const more = Object.entries(FX).filter(([t, D]) => !D.fixed && !fx.stack.some(e => e.t === t));   // each effect goes in once
+  $('fxadd').disabled = !more.length;
+  $('fxmenu').innerHTML = more.map(([t, D]) => `<button role="menuitem" data-t="${t}">${icon(IC[t])}${D.name}</button>`).join('');
 }
 $('fxadd').addEventListener('click', ev => { ev.stopPropagation(); const m = $('fxmenu'); m.hidden = !m.hidden; $('fxadd').setAttribute('aria-expanded', !m.hidden); });
 $('fxmenu').addEventListener('click', ev => {
-  const b = ev.target.closest('button[data-t]'); if (!b || b.disabled) return;
+  const b = ev.target.closest('button[data-t]'); if (!b) return;
   fx.stack.push(fresh(b.dataset.t)); $('fxmenu').hidden = true; $('fxadd').setAttribute('aria-expanded', false);
   applyFx(); saveFx(); renderFx(); $('pane-fx').scrollTop = 1e6;
 });

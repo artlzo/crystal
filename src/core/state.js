@@ -11,6 +11,7 @@ export const state = {
   activeSpan:null,    // the shape's middle height and half height
   backdrop:null,      // the background scene
   liveOld:null,       // the material fading out during a switch
+  output:null,        // while a video exports: {w, h}, the frame's size in place of the window's
   pr:1, prCeil:2,     // render sharpness (pixel ratio) and the level it may climb back to
 };
 
@@ -27,6 +28,8 @@ export const page = {
   step:now => {},                 // per-frame work of the page's own (the crystal's morphing)
   busy:() => false,               // keep drawing while true
   caustic:u => u ? 1 : 0,         // light focused through glass onto the background
+  clear:false,                    // export with a see-through background
+  fileName:() => 'crystal',       // what an export is called, without its ending
   shadowBox:() => null,           // [box, matrix]: where the object is, for its shadow on the background
 };
 
