@@ -33,7 +33,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .scroll{overflow-y:auto;border-top:1px solid var(--aa-border-primary);scrollbar-width:thin}
 .stackhead{padding-block:var(--aa-space-1);border-bottom:1px solid var(--aa-border-primary)}
 .min .scroll,.min .picker{display:none}
-/* export, pinned under the pane. While a video exports, the canvas shows each frame at the video's own shape */
+/* export, pinned under the pane. During an export the canvas shows each frame at the file's own shape */
+#pane-export .rows{display:grid;gap:var(--aa-space-2);padding:var(--aa-space-3)}
 .foot{flex:none;display:grid;gap:var(--aa-space-2);padding:var(--aa-space-3);border-top:1px solid var(--aa-border-primary)}
 .exporting .stage{cursor:default}.exporting canvas{object-fit:contain;pointer-events:none}
 #panel [inert]{opacity:.45}

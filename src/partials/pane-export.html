@@ -1,0 +1,17 @@
+  <div class="scroll" id="pane-export" role="tabpanel" aria-labelledby="tab-export" hidden>
+    <div class="rows">
+      <div class="aa-row"><span class="aa-label">Format</span><div class="aa-select"><select id="xformat" aria-label="Format"></select></div></div>
+      <div class="aa-row"><span class="aa-label">Frame</span><div class="aa-select"><select id="xframe" aria-label="Frame"></select></div></div>
+      <div class="aa-row"><span class="aa-label">Resolution</span><div class="aa-seg" id="xbig" role="radiogroup" aria-label="Resolution"><label><input type="radio" name="xbig" value="off"><span>1080p</span></label><label><input type="radio" name="xbig" value="on"><span>4K</span></label></div></div>
+      <div class="aa-row" id="xclearrow"><span class="aa-label">Transparent</span><label class="aa-switch"><input type="checkbox" role="switch" id="xclear" aria-label="Transparent background"><span class="aa-switch-track"></span></label></div>
+      <div id="xmoving" style="display:contents">
+        <div class="aa-row"><span class="aa-label">Motion</span><div class="aa-seg" id="xturn" role="radiogroup" aria-label="Motion"><label><input type="radio" name="xturn" value="off"><span>As shown</span></label><label><input type="radio" name="xturn" value="on"><span>Full turn</span></label></div></div>
+        <div id="xlength" style="display:contents"></div>
+        <div class="aa-row"><span class="aa-label">Frame rate</span><div class="aa-seg" id="xfast" role="radiogroup" aria-label="Frame rate"><label><input type="radio" name="xfast" value="off"><span>30</span></label><label><input type="radio" name="xfast" value="on"><span>60</span></label></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot">
+    <div class="aa-progress" id="exportbar" role="progressbar" aria-label="Exporting" aria-valuemin="0" aria-valuemax="100" hidden></div>
+    <button class="aa-btn" data-variant="primary" id="export"><i data-icon="download" aria-hidden="true"></i><span id="exportv">Export</span></button>
+  </div>
