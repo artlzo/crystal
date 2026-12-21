@@ -11,6 +11,7 @@ import {bloom} from '../core/post.js';
 import {fromHash, show} from '../core/library-ui.js';
 import {MATERIALS} from '../materials/library.js';
 import {warmUp} from '../core/loop.js';
+import {onSeg, showSeg, toast} from '../core/rows.js';
 
 let device, bodies = [];
 const devBox = new THREE.Box3(), NO_TURN = new THREE.Matrix4();
@@ -313,15 +314,15 @@ function setDevice(D){
   state.wrap.updateMatrixWorld(true);
   g.position.sub(new THREE.Box3().setFromObject(g).getCenter(V(0, 0, 0)));
   state.wrap.scale.setScalar(D.size * (turned() ? .9 : 1));
-  $('orient').hidden = !D.turns; $('orient').setAttribute('aria-pressed', turned());
+  $('orientrow').hidden = !D.turns; showSeg($('orient'), turned() ? 'landscape' : 'portrait');
   Object.assign(HOME, {pitch:D.pitch, yaw:D.yaw}); Object.assign(goal, HOME); Object.assign(view, {pitch:D.pitch, yaw:D.yaw}); stopFling();
   drawScreen();
-  $('devs').value = DEVICES.indexOf(D); $('devsv').textContent = D.name;
+  $('devs').value = DEVICES.indexOf(D);
   if (state.current) $('mtags').textContent = `${D.name} · ${state.current.tags.replace(/<br>| \/ /g, ' · ')}`;
 }
 $('devs').innerHTML = DEVICES.map((x, i) => `<option value="${i}">${x.name}</option>`).join('');
-$('devs').addEventListener('change', e => { const D = DEVICES[+e.target.value]; $('devsv').textContent = D.name; transition(BURST, () => setDevice(D)); });
-$('orient').addEventListener('click', () => transition(BURST, () => { landscape = !landscape; setDevice(device); }));
+$('devs').addEventListener('change', e => { const D = DEVICES[+e.target.value]; transition(BURST, () => setDevice(D)); });
+onSeg($('orient'), v => transition(BURST, () => { landscape = v === 'landscape'; setDevice(device); }));
 
 // screenshots: upload, drop or paste
 function takeImage(file){
@@ -341,20 +342,19 @@ function takeImage(file){
   img.onerror = () => toast('That image could not be read');
   img.src = url;
 }
-function syncScreenRows(){ $('fitmode').hidden = $('clearimg').hidden = !userImage; $('wall').hidden = !!userImage; }
+function syncScreenRows(){ $('fitrow').hidden = $('clearimg').hidden = !userImage; $('wall').hidden = !!userImage; }
 $('upload').addEventListener('click', () => $('file').click());
 $('file').addEventListener('change', e => { takeImage(e.target.files[0]); e.target.value = ''; });
 $('clearimg').addEventListener('click', () => { userImage = null; drawScreen(); syncScreenRows(); });
 $('wall').addEventListener('click', () => { wallSeed = Math.random() * 1e9 | 0; drawScreen(); });
-$('fitmode').addEventListener('click', e => { imgFill = !imgFill; e.currentTarget.setAttribute('aria-pressed', imgFill); drawScreen(); });
+showSeg($('fitmode'), imgFill ? 'fill' : 'fit');
+onSeg($('fitmode'), v => { imgFill = v === 'fill'; drawScreen(); });
 let dragDepth = 0;
 addEventListener('dragenter', e => { if ([...e.dataTransfer.types].includes('Files')) { dragDepth++; document.body.classList.add('dragging'); } });
 addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; document.body.classList.remove('dragging'); } });
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; document.body.classList.remove('dragging'); takeImage(e.dataTransfer.files[0]); });
 addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith('image/')); if (f) takeImage(f); });
-let toastTimer;
-function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 1800); }
 document.fonts?.load('600 80px Inter').then(() => device && !userImage && drawScreen());
 
 
@@ -366,4 +366,4 @@ show(fromHash() || MATERIALS[15]);
 setTimeout(warmUp, 1500);
 setInterval(() => { if (!userImage) drawScreen(); }, 30000);   // keep the clock on the wallpaper current
 
-export {device, toast};
+export {device};

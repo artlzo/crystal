@@ -4,6 +4,7 @@ import {MAXP, MORPHU} from '../core/uniforms.js';
 import {MATERIALS} from '../materials/library.js';
 import {BURST, calm, dissolve, pendingSwitch, transition} from '../core/transition.js';
 import {pointers} from '../core/turntable.js';
+import {onSeg, onSlider, showSeg, showSlider, sliderRow} from '../core/rows.js';
 import {SHAPES, V} from './shapes.js';
 import {TEXT, TEXT_FONTS, buildShape, fontCss, prepShapes, setShape, shapeScale} from './text.js';
 import {later, page, state} from '../core/state.js';
@@ -166,28 +167,24 @@ const MOCTL = [
   {k:'bounce', label:'Bounce', min:0, max:1, step:.01, fmt:v => Math.round(v * 100) + '%'},
   {k:'puff', label:'Puff', min:0, max:1, step:.01, fmt:v => Math.round(v * 100) + '%'},
 ];
-$('morphrows').innerHTML = MOCTL.map(c => `<label class="dk" id="mo-${c.k}"><span class="fill"></span><span class="ticks"></span>
-  <span class="lab">${c.label}</span><output class="val"></output><input type="range" min="${c.min}" max="${c.max}" step="${c.step}" aria-label="${c.label}"></label>`).join('');
-function restartMorphBar(){ const b = $('mcyc'); b.style.animationDuration = Math.max(MORPH.hold, .05) + 's'; b.classList.remove('run'); void b.offsetWidth; if (MORPH.auto) b.classList.add('run'); }
+$('morphrows').innerHTML = MOCTL.map(c => sliderRow({...c, id:'mo-' + c.k})).join('');
+function restartMorphBar(){ const b = $('mcyc'); b.style.setProperty('--dur', Math.max(MORPH.hold, .05) + 's'); b.classList.remove('run'); void b.offsetWidth; if (MORPH.auto) b.classList.add('run'); }
 function setMorphOpt(k, v){
   const c = MOCTL.find(x => x.k === k), row = $('mo-' + k);
-  MORPH[k] = +v; row.querySelector('input').value = v; row.querySelector('.val').textContent = c.fmt(+v);
-  row.style.setProperty('--p', (v - c.min) / (c.max - c.min));
+  MORPH[k] = +v; showSlider(row, v, c.fmt(+v));
   saveMorph();
 }
 for (const c of MOCTL) {
-  const row = $('mo-' + c.k);
-  row.querySelector('input').addEventListener('input', e => setMorphOpt(c.k, e.target.value));
-  row.addEventListener('dblclick', () => setMorphOpt(c.k, MORPH_DEF[c.k]));
+  onSlider($('mo-' + c.k), v => setMorphOpt(c.k, v), () => setMorphOpt(c.k, MORPH_DEF[c.k]));
   setMorphOpt(c.k, MORPH[c.k]);
 }
 function showMorphToggles(){
-  $('morphon').setAttribute('aria-pressed', MORPH.on); $('morphauto').setAttribute('aria-pressed', MORPH.auto);
+  showSeg($('morphon'), MORPH.on ? 'morph' : 'fade'); $('morphauto').checked = MORPH.auto;
   document.body.classList.toggle('morphing', MORPH.auto);
 }
-$('morphon').addEventListener('click', () => { MORPH.on = !MORPH.on; showMorphToggles(); saveMorph(); });
-$('morphauto').addEventListener('click', () => {
-  MORPH.auto = !MORPH.auto; showMorphToggles(); saveMorph(); wake();
+onSeg($('morphon'), v => { MORPH.on = v === 'morph'; saveMorph(); });
+$('morphauto').addEventListener('change', e => {
+  MORPH.auto = e.target.checked; showMorphToggles(); saveMorph(); wake();
   autoNext = performance.now() / 1000 + (MORPH.auto ? .35 : 0); restartMorphBar();
 });
 showMorphToggles();

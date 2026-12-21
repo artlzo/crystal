@@ -6,10 +6,11 @@ import {bloom, composer, grain} from '../core/post.js';
 import {slug} from '../materials/library.js';
 import {state} from '../core/state.js';
 import {fit} from '../core/loop.js';
-import {device, toast} from './devices.js';
+import {toast} from '../core/rows.js';
+import {device} from './devices.js';
 
 let clearBg = false;
-$('clearbg').addEventListener('click', e => { clearBg = !clearBg; e.currentTarget.setAttribute('aria-pressed', clearBg); });
+$('clearbg').addEventListener('change', e => { clearBg = e.target.checked; });
 $('export').addEventListener('click', () => {
   const pr = renderer.getPixelRatio(), w = stage.clientWidth, h = stage.clientHeight;
   const k = Math.min(3, 4096 / Math.max(w, h));
