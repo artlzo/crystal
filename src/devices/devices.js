@@ -10,7 +10,7 @@ import {HOME, goal, stopFling, view} from '../core/turntable.js';
 import {BURST, transition} from '../core/transition.js';
 import {bloom} from '../core/post.js';
 import {fromHash, show} from '../core/library-ui.js';
-import {MATERIALS} from '../materials/library.js';
+import {MATERIALS, slug} from '../materials/library.js';
 import {scaleReflections} from '../materials/solid.js';
 import {warmUp} from '../core/loop.js';
 import {onSeg, showSeg} from '../core/rows.js';
@@ -367,6 +367,8 @@ addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])].f
 document.fonts?.load('600 80px Inter').then(() => device && !userImage && drawScreen());
 
 
+page.fileName = () => `${device.name}-${slug(state.current)}`.toLowerCase();
+
 // ---------- start
 bloom.threshold = 1.02;
 setDevice(DEVICES[0]);
@@ -374,5 +376,3 @@ $('load').remove();
 show(fromHash() || MATERIALS[15]);
 setTimeout(warmUp, 1500);
 setInterval(() => { if (!userImage) drawScreen(); }, 30000);   // keep the clock on the wallpaper current
-
-export {device};

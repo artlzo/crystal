@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {page, state} from './state.js';
+import {state} from './state.js';
 import {$} from './util.js';
 
 const stage = $('stage'), canvas = $('c');
@@ -7,7 +7,7 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- renderer, scene, camera
 // no multisampling on the window itself: only full-screen effects draw there, so it would be pure cost
-const renderer = new THREE.WebGLRenderer({canvas, antialias:false, alpha:page.alpha, powerPreference:'high-performance'});   // alpha: for transparent exports
+const renderer = new THREE.WebGLRenderer({canvas, antialias:false, alpha:true, powerPreference:'high-performance'});   // alpha: for transparent exports
 const small = matchMedia('(max-width: 860px)').matches;
 // sharpness adapts to the machine: start at 1.5x, step down while frames run slow, back up when there is room
 // (an ordinary 1x monitor starts at 1x and climbs to 2x if there is room: finer than its pixels, so edges come out smooth)

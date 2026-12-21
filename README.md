@@ -3,9 +3,9 @@
 A live 3D material library built with three.js: two pages that share one code base.
 
 - **Crystal library** (`index.html`): a crystal in 23 materials and 11 cuts. You can type your own letters and morph between shapes.
-- **Device frames** (`devices.html`): a phone, tablet or laptop in the same materials, with your own screenshot on the screen. It can export a PNG.
+- **Device frames** (`devices.html`): a phone, tablet or laptop in the same materials, with your own screenshot on the screen.
 
-Both pages export video: an MP4, drawn frame by frame so it never drops one (Motion tab > Video for length, frame, 1080p or 4K, 30 or 60 fps). With a transparent background on the devices page it's a WebM.
+The Export tab on both pages saves PNG, JPG, MP4, WebM or GIF. Pick the frame (window, 16:9, 1:1, 4:5, 9:16) and resolution; PNG and WebM can have a transparent background. Video and GIFs are drawn frame by frame, so none are dropped.
 
 ## Run it
 
@@ -19,10 +19,10 @@ npm run build      # a static site in dist/
 
 ```
 index.html, devices.html   the two pages (markup they share lives in src/partials/)
-src/core/                  the shared app: renderer, backgrounds, effects, lighting, panel, turntable, render loop, video export
+src/core/                  the shared app: renderer, backgrounds, effects, lighting, panel, turntable, render loop, export
 src/materials/             the 23 materials: the glass engine, soap film, plastic, PBR solids and their patterns
 src/crystal/               crystal page only: shapes, your letters, morphing, the Blender model
-src/devices/               devices page only: device models, screen, PNG export, material swaps for rounded bodies
+src/devices/               devices page only: device models, screen, material swaps for rounded bodies
 src/aa/                    the UI kit, aa-controls: copied in, not edited here
 src/styles/                CSS that lays the kit's controls out
 blender/                   the Blender source and the script that exports the crystal to src/crystal/

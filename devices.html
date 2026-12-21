@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Device frames</title>
-<meta name="description" content="A phone, tablet or laptop in twenty-three materials, with your own screenshot on the screen. Export a PNG.">
+<meta name="description" content="A phone, tablet or laptop in twenty-three materials, with your own screenshot on the screen. Export images, video and GIFs.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&family=Archivo+Black&family=Playfair+Display:wght@900&family=Pacifico&family=Fredoka:wght@700&family=Monoton&display=swap" rel="stylesheet">
@@ -29,6 +29,7 @@
       <button role="tab" id="tab-design" aria-selected="true" aria-controls="pane-design">Design</button>
       <button role="tab" id="tab-motion" aria-selected="false" tabindex="-1" aria-controls="pane-motion">Motion</button>
       <button role="tab" id="tab-fx" aria-selected="false" tabindex="-1" aria-controls="pane-fx">Effects</button>
+      <button role="tab" id="tab-export" aria-selected="false" tabindex="-1" aria-controls="pane-export">Export</button>
     </div>
     <button class="aa-icon-btn" data-variant="ghost" id="collapse" aria-expanded="true" aria-label="Hide controls">
       <i data-icon="sliders-horizontal" aria-hidden="true"></i>
@@ -64,17 +65,9 @@
   </div>
   <div class="scroll aa-sections" id="pane-motion" role="tabpanel" aria-labelledby="tab-motion" hidden>
 <!-- include motion-common.html -->
-<!-- include video.html -->
   </div>
 <!-- include pane-fx.html -->
-  <div class="foot">
-    <div class="aa-row"><span class="aa-label">Transparent</span><label class="aa-switch"><input type="checkbox" role="switch" id="clearbg" aria-label="Transparent background"><span class="aa-switch-track"></span></label></div>
-    <div class="aa-progress" id="exportbar" role="progressbar" aria-label="Exporting video" aria-valuemin="0" aria-valuemax="100" hidden></div>
-    <div class="aa-actions" data-fill>
-      <button class="aa-btn" id="exportvideo"><i data-icon="video" aria-hidden="true"></i><span id="exportvideov">Export video</span></button>
-      <button class="aa-btn" data-variant="primary" id="export"><i data-icon="image-down" aria-hidden="true"></i>Export PNG</button>
-    </div>
-  </div>
+<!-- include pane-export.html -->
 </section>
 <div class="drop"><div class="aa-drop" data-over><i data-icon="image-up" aria-hidden="true"></i><b>Drop to put it on the screen</b></div></div>
 <script type="module" src="/src/devices/main.js"></script>

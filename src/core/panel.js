@@ -9,8 +9,8 @@ import {$} from './util.js';
     d.addEventListener('toggle', () => { OPEN[k] = d.open; try { localStorage.setItem('open', JSON.stringify(OPEN)); } catch {} });
   }
 }
-// ---------- panel tabs: Design / Motion / Effects
-const TABS = ['design', 'motion', 'fx'];
+// ---------- panel tabs: Design / Motion / Effects / Export
+const TABS = ['design', 'motion', 'fx', 'export'];
 for (const t of TABS) $('tab-' + t).addEventListener('click', () => {
   if ($('panel').classList.contains('min')) $('collapse').click();
   for (const u of TABS) { $('tab-' + u).setAttribute('aria-selected', u === t); $('tab-' + u).tabIndex = u === t ? 0 : -1; $('pane-' + u).hidden = u !== t; }

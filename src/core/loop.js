@@ -106,7 +106,7 @@ async function warmUp(){
 const inv = new THREE.Matrix4(), toView = new THREE.Matrix4(), corner = new THREE.Vector3();
 let frame = 0, last = now();
 renderer.setAnimationLoop(() => {
-  if (state.output) return;                                 // a video export is drawing the frames itself
+  if (state.output) return;                                 // an export is drawing the frames itself
   const t = now(), dt = Math.min(Math.max(t - last, 0), 0.05); last = t;
   drawFrame(t, dt);
 });
