@@ -1,25 +1,25 @@
-    <details>
-      <summary>Material <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4.5 9.5 8 6l3.5 3.5"/></svg></summary>
-      <div class="rows" id="ctls"></div>
+    <details class="aa-collapse">
+      <summary>Material</summary>
+      <div class="aa-collapse-body" id="ctls"></div>
     </details>
-    <details>
-      <summary>Background <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4.5 9.5 8 6l3.5 3.5"/></svg></summary>
-      <div class="rows">
-        <label class="dk"><span class="lab">Scene</span><span class="val" id="bgsv"></span><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4.5 6.5 8 10l3.5-3.5"/></svg><select id="bgs" aria-label="Background"></select></label>
-        <label class="dk" id="bgtools" hidden><span class="lab">Color</span><span class="val" id="bghex">#8FCFFF</span><input type="color" id="bgcolor" value="#8fcfff" aria-label="Background color"></label>
-        <button class="dk act" id="bgshuffle">Shuffle</button>
+    <details class="aa-collapse">
+      <summary>Background</summary>
+      <div class="aa-collapse-body">
+        <div class="aa-row"><span class="aa-label">Scene</span><div class="aa-select"><select id="bgs" aria-label="Background"></select></div></div>
+        <div id="bgtools" hidden></div>
+        <button class="aa-btn" id="bgshuffle">Shuffle</button>
       </div>
     </details>
-    <details>
-      <summary>Lighting <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4.5 9.5 8 6l3.5 3.5"/></svg></summary>
-      <div class="rows">
-        <div class="pad" id="lpad" tabindex="0" role="slider" aria-label="Light position: drag to move the lights, arrow keys to nudge"><i></i><span id="lpadv"></span></div>
-        <div class="rows" id="lights" style="padding-top:0"></div>
+    <details class="aa-collapse">
+      <summary>Lighting</summary>
+      <div class="aa-collapse-body">
+        <div class="aa-xy" id="lpad" tabindex="0" role="slider" aria-label="Light position: drag to move the lights, arrow keys to nudge"><span class="aa-xy-dot"></span><span class="aa-xy-label" data-axis="x" id="lpadv"></span></div>
+        <div id="lights" style="display:contents"></div>
       </div>
     </details>
-    <details>
-      <summary>Camera <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4.5 9.5 8 6l3.5 3.5"/></svg></summary>
-      <div class="rows" id="camrows">
-        <button class="dk" id="orbit" aria-pressed="false" title="Turntable: the object turns under still lights. Orbit: you move around it, so reflections slide across the surface."><span class="lab">Drag mode</span><span class="seg"><span>Turntable</span><span>Orbit</span></span></button>
+    <details class="aa-collapse">
+      <summary>Camera</summary>
+      <div class="aa-collapse-body" id="camrows">
+        <div class="aa-row" title="Turntable: the object turns under still lights. Orbit: you move around it, so reflections slide across the surface."><span class="aa-label">Drag mode</span><div class="aa-seg" id="orbit" role="radiogroup" aria-label="Drag mode"><label><input type="radio" name="orbit" value="turntable" checked><span>Turntable</span></label><label><input type="radio" name="orbit" value="orbit"><span>Orbit</span></label></div></div>
       </div>
     </details>

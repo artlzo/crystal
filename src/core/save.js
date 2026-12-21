@@ -1,11 +1,10 @@
 // What every export shares: a see-through background, saving the file, and the small message at the bottom.
 import * as THREE from 'three';
-import {$} from './util.js';
+import '../aa/aa.js';
 import {renderer, scene} from './renderer.js';
 import {bloom, grain} from './post.js';
 
-let toastTimer;
-function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 1800); }
+const toast = text => window.AA.toast(text, {duration:2400});
 
 // Take the background away (glow and vignette would paint over the empty part). Returns the way back.
 function seeThrough(){

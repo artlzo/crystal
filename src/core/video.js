@@ -8,7 +8,7 @@ import {composer, setSamples} from './post.js';
 import {motion} from './transition.js';
 import {goal, pointers, stopFling, view} from './turntable.js';
 import {cycleAt, startCycle} from './library-ui.js';
-import {sliderPos} from './effects.js';
+import {onSeg, onSlider, showSeg, showSlider, sliderRow} from './rows.js';
 import {drawFrame, fit} from './loop.js';
 import {save, seeThrough, toast} from './save.js';
 
@@ -19,23 +19,17 @@ const saveVideo = () => { try { localStorage.setItem('video', JSON.stringify(VID
 
 // ---------- settings (Motion tab)
 for (const [id, k] of [['vturn', 'turn'], ['v4k', 'k4'], ['v60', 'fps60']]) {
-  $(id).setAttribute('aria-pressed', VIDEO[k]);
-  $(id).addEventListener('click', () => { VIDEO[k] = !VIDEO[k]; $(id).setAttribute('aria-pressed', VIDEO[k]); saveVideo(); });
+  showSeg($(id), VIDEO[k] ? 'on' : 'off');
+  onSeg($(id), v => { VIDEO[k] = v === 'on'; saveVideo(); });
 }
 $('vshape').innerHTML = SHAPES.map(([k, name]) => `<option value="${k}">${name}</option>`).join('');
-const setShape = k => { VIDEO.shape = k; $('vshape').value = k; $('vshapev').textContent = SHAPES.find(s => s[0] === k)[1]; saveVideo(); };
+const setShape = k => { VIDEO.shape = k; $('vshape').value = k; saveVideo(); };
 $('vshape').addEventListener('change', e => setShape(e.target.value));
 setShape(SHAPES.some(s => s[0] === VIDEO.shape) ? VIDEO.shape : 'wide');
 const LEN = {min:2, max:20, step:.5, def:6};
-$('videorows').innerHTML = `<label class="dk" id="v-length"><span class="fill"></span><span class="ticks"></span>
-  <span class="lab">Length</span><output class="val"></output><input type="range" min="${LEN.min}" max="${LEN.max}" step="${LEN.step}" aria-label="Video length"></label>`;
-const lenRow = $('v-length');
-function setLength(v){
-  VIDEO.length = +v; lenRow.querySelector('input').value = v; lenRow.querySelector('.val').textContent = (+v).toFixed(1) + ' s';
-  sliderPos(lenRow, LEN, v); saveVideo();
-}
-lenRow.querySelector('input').addEventListener('input', e => setLength(e.target.value));
-lenRow.addEventListener('dblclick', () => setLength(LEN.def));
+$('videorows').innerHTML = sliderRow({id:'v-length', label:'Length', ...LEN, aria:'Video length'});
+function setLength(v){ VIDEO.length = +v; showSlider($('v-length'), v, (+v).toFixed(1) + ' s'); saveVideo(); }
+onSlider($('v-length'), setLength, () => setLength(LEN.def));
 setLength(VIDEO.length);
 
 // ---------- the export
@@ -53,8 +47,8 @@ const breathe = () => new Promise(r => { const c = new MessageChannel(); c.port1
 
 let job = null;
 const button = $('exportvideo'), label = $('exportvideov');
-const others = () => [...$('panel').querySelectorAll('.phead, .toolbar, .scroll, .foot button')].filter(el => el !== button);
-function progress(p){ button.style.setProperty('--p', p); label.textContent = `Stop ${Math.round(p * 100)}%`; }
+const others = () => [...$('panel').querySelectorAll('.phead, .picker, .scroll, .foot button, .foot .aa-row')].filter(el => el !== button);
+function progress(p){ window.AA.progress($('exportbar'), p * 100); label.textContent = `Stop ${Math.round(p * 100)}%`; }
 
 async function exportVideo(){
   if (!state.mesh || !state.current) return;
@@ -62,7 +56,7 @@ async function exportVideo(){
   const fps = VIDEO.fps60 ? 60 : 30, seconds = VIDEO.length, frames = Math.round(seconds * fps), turn = VIDEO.turn, clear = page.clear;
   const {W, H, k, w, h} = frameSize(), pr = renderer.getPixelRatio();
   let output, undo = () => {}, failed = 'The video could not be made';
-  document.body.classList.add('exporting'); button.classList.add('busy'); progress(0);
+  document.body.classList.add('exporting'); $('exportbar').hidden = false; progress(0);
   for (const el of others()) el.inert = true;
   try {
     const {BufferTarget, CanvasSource, Mp4OutputFormat, Output, Quality, WebMOutputFormat, canEncodeVideo} = await import('./encode.js');
@@ -107,7 +101,7 @@ async function exportVideo(){
   } finally {
     job = null;
     for (const el of others()) el.inert = false;
-    document.body.classList.remove('exporting'); button.classList.remove('busy'); label.textContent = 'Export video';
+    document.body.classList.remove('exporting'); $('exportbar').hidden = true; label.textContent = 'Export video';
   }
 }
 button.addEventListener('click', () => { if (job) job.stop = true; else exportVideo(); });

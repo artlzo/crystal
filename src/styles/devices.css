@@ -1,5 +1,4 @@
-/* the devices page: drop zone */
-.drop{position:fixed;inset:12px;border:1.5px dashed rgba(255,255,255,.5);border-radius:18px;display:grid;place-items:center;
-  font:600 15px var(--sans);color:#fff;background:rgba(0,0,0,.55);
-  pointer-events:none;opacity:0;transition:opacity .15s;z-index:5}
+/* the devices page: the drop overlay */
+.drop{position:fixed;inset:0;display:grid;place-items:center;background:var(--aa-scrim);
+  pointer-events:none;opacity:0;transition:opacity var(--aa-motion-fast);z-index:5}
 .dragging .drop{opacity:1}

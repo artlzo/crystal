@@ -10,7 +10,7 @@ import {save, seeThrough} from '../core/save.js';
 import {device} from './devices.js';
 
 page.fileName = () => `${device.name}-${slug(state.current)}`.toLowerCase();
-$('clearbg').addEventListener('click', e => { page.clear = !page.clear; e.currentTarget.setAttribute('aria-pressed', page.clear); });
+$('clearbg').addEventListener('change', e => { page.clear = e.target.checked; });
 $('export').addEventListener('click', () => {
   const pr = renderer.getPixelRatio(), w = stage.clientWidth, h = stage.clientHeight;
   const k = Math.min(3, 4096 / Math.max(w, h));

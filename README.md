@@ -23,7 +23,8 @@ src/core/                  the shared app: renderer, backgrounds, effects, light
 src/materials/             the 23 materials: the glass engine, soap film, plastic, PBR solids and their patterns
 src/crystal/               crystal page only: shapes, your letters, morphing, the Blender model
 src/devices/               devices page only: device models, screen, PNG export, material swaps for rounded bodies
-src/styles/                CSS
+src/aa/                    the UI kit, aa-controls: copied in, not edited here
+src/styles/                CSS that lays the kit's controls out
 blender/                   the Blender source and the script that exports the crystal to src/crystal/
 ```
 
