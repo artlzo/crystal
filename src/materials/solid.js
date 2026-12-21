@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {NOISE_GLSL} from './noise.js';
+import {MORPHU} from '../core/uniforms.js';
 
 // ---------- solid materials: standard physically based surfaces, lit by the same
 // studio as the glass (softboxes baked into an environment map)
@@ -352,8 +353,11 @@ function procMaterial(o, kind, set){
   const env0 = m.envMapIntensity;                       // the Reflection slider, relative to the preset
   u.uEnv = {get value(){ return m.envMapIntensity / env0; }};
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, u);
-    sh.vertexShader = 'varying vec3 vObjPos;\n' + sh.vertexShader.replace('#include <morphtarget_vertex>', '#include <morphtarget_vertex>\n  vObjPos = transformed;');
+    Object.assign(sh.uniforms, u, {uMorph:MORPHU.uMorph});
+    // mid-morph, the texture slides from its place on the old shape (uv) to its place on the new one (uvB)
+    sh.vertexShader = 'varying vec3 vObjPos;\nattribute vec2 uvB;\nuniform vec4 uMorph;\n' + sh.vertexShader
+      .replace('#include <uv_vertex>', 'vec2 uvMid = mix(uv, uvB, uMorph.x);\n#define uv uvMid\n#include <uv_vertex>\n#undef uv')
+      .replace('#include <morphtarget_vertex>', '#include <morphtarget_vertex>\n  vObjPos = transformed;');
     sh.fragmentShader = 'varying vec3 vObjPos;\nuniform float uVein, uScale, uSeed, uBump, uSmudge, uFlow, uCoatBump, uEnv;\nfloat pFilm = -1.;\nvec3 pEmit = vec3(0.);\n' + NOISE_GLSL + '\n' + PATTERNS[kind] +
       (PATTERNS[kind].includes('procLate') ? '' : '\nvoid procLate(inout vec3 c, vec3 n, vec3 v){}') + '\n' +
       scaleReflections(sh.fragmentShader, 'uEnv')

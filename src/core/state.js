@@ -26,6 +26,7 @@ export const page = {
   tags:m => m.tags.replace(/<br>| \/ /g, ' · '),   // the line under the material's name
   step:now => {},                 // per-frame work of the page's own (the crystal's morphing)
   busy:() => false,               // keep drawing while true
+  steady:() => true,              // false while a change of sharpness would show (mid-morph)
   caustic:u => u ? 1 : 0,         // light focused through glass onto the background
   fileName:() => 'crystal',       // what an export is called, without its ending
   shadowBox:() => null,           // [box, matrix]: where the object is, for its shadow on the background

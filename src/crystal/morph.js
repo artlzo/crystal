@@ -7,94 +7,19 @@ import {pointers} from '../core/turntable.js';
 import {onSeg, onSlider, showSeg, showSlider, sliderRow} from '../core/rows.js';
 import {SHAPES, V} from './shapes.js';
 import {TEXT, TEXT_FONTS, buildShape, fontCss, prepShapes, setShape, shapeScale} from './text.js';
+import {glideLights} from '../core/lighting.js';
+import {blend, formIdle, formOf, overlay} from './overlay.js';
 import {later, page, state} from '../core/state.js';
 
-// ---------- morph: melt one cut into another. Every shape is measured from its middle outward in
-// thousands of directions; a morph slides each direction's distance from the old shape to the new one
-// (on the graphics card), optionally puffing up toward a ball halfway and wobbling as it lands.
+// ---------- morph: melt one cut into another. A morph slides the surface, in every direction from the
+// middle, from the old shape to the new one (on the graphics card, with the mesh from overlay.js), optionally puffing up toward a ball halfway and wobbling as it lands.
 const MORPH_DEF = {on:true, auto:false, time:1.4, hold:1.5, bounce:.35, puff:.25};
 const MORPH = {...MORPH_DEF, ...(() => { try { return JSON.parse(localStorage.getItem('morph')) || {}; } catch { return {}; } })()};
 const saveMorph = () => { try { localStorage.setItem('morph', JSON.stringify(MORPH)); } catch {} };
-const MN = 100;                                  // grid per side of the cube the ball is made from
-let MDIRS, MIDX, MUV;
-function morphGrid(){                            // a ball made of six curved squares, plus the map's directions
-  if (MDIRS) return;
-  const F = [[[1,0,0],[0,0,-1],[0,1,0]], [[-1,0,0],[0,0,1],[0,1,0]], [[0,1,0],[1,0,0],[0,0,-1]],
-             [[0,-1,0],[1,0,0],[0,0,1]], [[0,0,1],[1,0,0],[0,1,0]], [[0,0,-1],[-1,0,0],[0,1,0]]];
-  const row = MN + 1, nv = row * row * 6;
-  MDIRS = new Float32Array(nv * 3); const uv = new Float32Array(nv * 2), idx = new Uint32Array(MN * MN * 6 * 6);
-  let v = 0, k = 0;
-  F.forEach(([N, U, W], f) => {
-    for (let j = 0; j <= MN; j++) for (let i = 0; i <= MN; i++, v++) {
-      const a = Math.tan((i / MN * 2 - 1) * Math.PI / 4), b = Math.tan((j / MN * 2 - 1) * Math.PI / 4);
-      const x = N[0] + U[0] * a + W[0] * b, y = N[1] + U[1] * a + W[1] * b, z = N[2] + U[2] * a + W[2] * b, l = Math.hypot(x, y, z);
-      MDIRS[v * 3] = x / l; MDIRS[v * 3 + 1] = y / l; MDIRS[v * 3 + 2] = z / l;
-      uv[v * 2] = i / MN * 2.5 + f; uv[v * 2 + 1] = j / MN * 2.5;
-    }
-    const o = f * row * row;
-    for (let j = 0; j < MN; j++) for (let i = 0; i < MN; i++) {
-      const a = o + j * row + i, b = a + 1, c = a + row + 1, d = a + row;
-      idx[k++] = a; idx[k++] = b; idx[k++] = c; idx[k++] = a; idx[k++] = c; idx[k++] = d;
-    }
-  });
-  MIDX = new THREE.BufferAttribute(idx, 1); MUV = new THREE.Float32BufferAttribute(uv, 2);
-}
-// one shape, measured: distance to its surface in each direction, and the surface's facing there
-const PROFILES = new WeakMap();
-function profile(d){                            // all at once
-  const P = PROFILES.get(d); if (P) return P;
-  const it = measureSteps(d); let x; while (!(x = it.next()).done); return x.value;
-}
-async function profileIdle(d, idle){              // in small pieces, between frames
-  if (PROFILES.has(d)) return;
-  const it = measureSteps(d); while (!it.next().done) await idle();
-}
-function* measureSteps(d){
-  morphGrid();
-  const pl = d.planes, kind = d.round?.kind || 0, R = d.round?.r || 1, tilt = d.round?.tilt || 0, np = pl.length;
-  const measure = function* (D, n, r, nor){
-    for (let v = 0; v < n; v++) {
-      if (v % 6000 === 5999) yield;
-      const x = D[v * 3], y = D[v * 3 + 1], z = D[v * 3 + 2];
-      let best = 1e9, bi = -1;
-      if (kind === 0) {
-        for (let i = 0; i < np; i++) { const p = pl[i], c = p[0] * x + p[1] * y + p[2] * z; if (c > 1e-6) { const q = p[3] / c; if (q < best) { best = q; bi = i; } } }
-        if (bi < 0) best = 1;
-      } else best = R;
-      r[v] = best;
-      if (!nor) continue;
-      let nx = x, ny = y, nz = z;
-      if (kind === 0 && bi >= 0) { nx = pl[bi][0]; ny = pl[bi][1]; nz = pl[bi][2]; }
-      else if (kind === 2 && tilt > 0) {
-        let sc = -1e9, f = null;
-        for (let i = 0; i < np; i++) { const p = pl[i], c = p[0] * x + p[1] * y + p[2] * z + p[3]; if (c > sc) { sc = c; f = p; } }
-        if (f) { nx = x + (f[0] - x) * tilt; ny = y + (f[1] - y) * tilt; nz = z + (f[2] - z) * tilt; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l; }
-      }
-      nor[v * 3] = nx; nor[v * 3 + 1] = ny; nor[v * 3 + 2] = nz;
-    }
-  };
-  const nv = MDIRS.length / 3, r = new Float32Array(nv), n = new Float32Array(nv * 3);
-  yield* measure(MDIRS, nv, r, n);
-  let mean = 0; for (let v = 0; v < nv; v++) mean += r[v];
-  const P = {r, n, mean:mean / nv};
-  PROFILES.set(d, P);
-  return P;
-}
 let M = null, autoNext = 0;                      // the morph under way
 const smooth5 = p => p * p * p * (p * (p * 6 - 15) + 10);
 const springy = p => { const z = .32, w0 = 13, wd = w0 * Math.sqrt(1 - z * z); return 1 - Math.exp(-z * w0 * p) * (Math.cos(wd * p) + z * w0 / wd * Math.sin(wd * p)); };
 const morphEase = p => p >= 1 ? 1 : smooth5(p) + MORPH.bounce * (springy(p) - smooth5(p));
-function blendNow(){                             // the in-between shape on screen, measured like a real one
-  const {A, B, Rs} = M, t = M.t, w = M.w, nv = A.r.length, r = new Float32Array(nv), n = new Float32Array(nv * 3);
-  const ka = (1 - w) * (1 - t), kb = (1 - w) * t;
-  let mean = 0;
-  for (let v = 0; v < nv; v++) {
-    r[v] = ka * A.r[v] + kb * B.r[v] + w * Rs; mean += r[v];
-    const q = v * 3; let x = ka * A.n[q] + kb * B.n[q] + w * MDIRS[q], y = ka * A.n[q + 1] + kb * B.n[q + 1] + w * MDIRS[q + 1], z = ka * A.n[q + 2] + kb * B.n[q + 2] + w * MDIRS[q + 2];
-    const l = Math.hypot(x, y, z) || 1; n[q] = x / l; n[q + 1] = y / l; n[q + 2] = z / l;
-  }
-  return {r, n, mean:mean / nv};
-}
 const morphable = S => S && !S.text;
 function changeShape(S){                         // what picking a cut does
   if (!state.mesh) return;
@@ -105,40 +30,28 @@ function changeShape(S){                         // what picking a cut does
 function startMorph(S){
   wake();
   const from = state.shape, dB = (!S.data || S.random || S.dirty) ? buildShape(S) : S.data; S.dirty = false;
-  const A = M ? blendNow() : profile(from.data), sA = M ? M.sNow : state.wrap.scale.x;
-  const B = profile(dB), sB = shapeScale(S, dB), Rs = (A.mean + B.mean) / 2;
-  const nv = A.r.length, pa = new Float32Array(nv * 3), pb = new Float32Array(nv * 3), ps = new Float32Array(nv * 3);
-  let big = 0;
-  for (let v = 0; v < nv; v++) for (let c = 0; c < 3; c++) {
-    const q = v * 3 + c, u = MDIRS[q]; pa[q] = u * A.r[v]; pb[q] = u * B.r[v]; ps[q] = u * Rs;
-    big = Math.max(big, A.r[v], B.r[v]);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setIndex(MIDX); g.setAttribute('uv', MUV);
-  g.setAttribute('position', new THREE.BufferAttribute(pa, 3)); g.setAttribute('normal', new THREE.BufferAttribute(A.n, 3));
-  g.morphAttributes.position = [new THREE.BufferAttribute(pb, 3), new THREE.BufferAttribute(ps, 3)];
-  g.morphAttributes.normal = [new THREE.BufferAttribute(B.n, 3), new THREE.BufferAttribute(MDIRS, 3)];
-  big *= 1.4; g.boundingBox = new THREE.Box3(V(-big, -big, -big), V(big, big, big)); g.boundingSphere = new THREE.Sphere(V(0, 0, 0), big);
-  // the glass engine's table: row 0 the old cut's faces, row 1 the new one's (mid-morph restarts trace from the last target)
-  const gA = M ? M.d : from.data, tbl = new Float32Array(MAXP * 2 * 4);
-  const faces = g2 => (g2.round?.kind ? [] : g2.planes).slice(0, MAXP);
+  const A = M ? blend(M) : formOf(from.data), sA = M ? M.sNow : state.wrap.scale.x;
+  const B = formOf(dB), sB = shapeScale(S, dB), Rs = (A.mean + B.mean) / 2, g = overlay(A, B, Rs);
+  // the glass engine's table: row 0 the old cut's faces, row 1 the new one's (mid-morph restarts trace from whichever cut was nearer)
+  const gA = !M ? from.data : M.t > .5 ? M.d : M.gA, tbl = new Float32Array(MAXP * 2 * 4);
+  const faces = g2 => (g2.round?.kind === 1 ? [] : g2.planes).slice(0, MAXP), count = g2 => faces(g2).length * (g2.round?.kind === 2 ? -1 : 1);   // negative: a faceted ball
   faces(gA).forEach((p, i) => tbl.set(p, i * 4)); faces(dB).forEach((p, i) => tbl.set(p, (MAXP + i) * 4));
   const tex = new THREE.DataTexture(tbl, MAXP, 2, THREE.RGBAFormat, THREE.FloatType); tex.needsUpdate = true;
   const oldGeo = M?.geo, oldTex = MORPHU.uMorphPl.value;
   MORPHU.uMorphPl.value = tex; MORPHU.uMorph.value.set(0, 0, Rs, 0);
-  MORPHU.uMorphK.value.set(faces(gA).length, faces(dB).length, 0, 0);
+  MORPHU.uMorphK.value.set(count(gA), count(dB), gA.round?.tilt || 0, dB.round?.tilt || 0);
   for (const m of MATERIALS) for (const x of [m.mat, m.mat?.userData.twin]) { const u = x?.uniforms; if (!u?.uPlanes) continue;   // the old cut's faces, in the quick slots
     u.uPlanes.value.forEach((v, i) => v.set(...(faces(gA)[i] || [0, 1, 0, 0]))); } MORPHU.uMorphR.value.set(gA.round?.r || 1, dB.round?.r || 1);
   state.mesh.geometry = g; state.mesh.morphTargetInfluences = [0, 0]; state.mesh.frustumCulled = false;
   if (oldGeo) oldGeo.dispose(); if (oldTex) oldTex.dispose();
   const bb = dB.geo.boundingBox;
-  M = {S, d:dB, A, B, Rs, sA, sB, sNow:sA, geo:g, t0:now(), t:0, w:0,
-       spanA:state.activeSpan.slice(), spanB:[(bb.min.y + bb.max.y) / 2, (bb.max.y - bb.min.y) / 2]};
+  M = {S, d:dB, gA, A, B, Rs, sA, sB, sNow:sA, geo:g, t0:now(), t:0, w:0,
+       glide:glideLights(!!S.round), spanA:state.activeSpan.slice(), spanB:[(bb.min.y + bb.max.y) / 2, (bb.max.y - bb.min.y) / 2]};
   state.shape = S; $('shapes').value = SHAPES.indexOf(S);
   stepMorph(M.t0);
 }
 function finishMorph(){
-  const {S, d, geo} = M; M = null;
+  const {S, d, geo} = M; M = null; MORPHU.uMorph.value.x = 0;
   setShape(S, d); state.mesh.morphTargetInfluences = [0, 0]; state.mesh.frustumCulled = true;
   geo.dispose();
   autoNext = now() + MORPH.hold; restartMorphBar();
@@ -158,6 +71,7 @@ function stepMorph(time){
   M.sNow = M.sA + (M.sB - M.sA) * t; state.wrap.scale.setScalar(M.sNow);
   state.activeSpan = [M.spanA[0] + (M.spanB[0] - M.spanA[0]) * t, M.spanA[1] + (M.spanB[1] - M.spanA[1]) * t];
   for (const m of [state.current?.mat, state.liveOld]) { const u = m?.uniforms; if (!u?.uShape) continue; u.uShape.value = 4; if (u.uSpan) u.uSpan.value.set(state.activeSpan[0], state.activeSpan[1]); }
+  M.glide(smooth5(p));
   if (p >= 1) finishMorph();
 }
 // the morph panel
@@ -197,5 +111,6 @@ setTimeout(() => TEXT_FONTS.forEach((f, i) => document.fonts.load(fontCss(i, 200
 // the crystal page's per-frame work, and keep drawing while a morph runs
 page.step = stepMorph;
 page.busy = () => !!M || MORPH.auto;
+page.steady = () => !M || (MORPH.auto && MORPH.hold < .3);   // (with next to no hold there is never a better moment)
 
-Object.assign(later, {changeShape, profileIdle});   // used by parts that load earlier
+Object.assign(later, {changeShape, profileIdle:formIdle});   // used by parts that load earlier

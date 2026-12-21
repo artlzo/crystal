@@ -22,6 +22,7 @@ const LDEF = {
   round:{uLight:1, uSoft:.3, uRim:.25, uFill:.2, mode:'orbit'},
 };
 let lfam = null, restudio;
+let orbitK = 0, gliding = false;                 // how much the lights turn with the object: 0 turntable, 1 orbit
 function setLight(k, v){
   LIGHTU[k].value = +v;
   if (k === 'uLight') scene.environmentIntensity = +v;
@@ -31,8 +32,23 @@ function setLight(k, v){
 }
 $('lights').innerHTML = LCTL.map(c => sliderRow({...c, id:'l-' + c.k})).join('');
 for (const c of LCTL) onSlider($('l-' + c.k), v => setLight(c.k, v), () => setLight(c.k, LDEF[lfam || 'crystal'][c.k]));
-function setMode(m){ LSET.mode = m; showSeg($('orbit'), m); wake(); }
+function setMode(m){ LSET.mode = m; orbitK = m === 'orbit' ? 1 : 0; showSeg($('orbit'), m); wake(); }
 onSeg($('orbit'), setMode);
+// slide from the lights as they are to the ones that suit the next shape. Returns what to call with 0..1
+function glideLights(round){
+  const f = round ? 'round' : 'crystal';
+  if (f === lfam && !gliding) return () => {};
+  const D = LDEF[f], from = Object.fromEntries(LCTL.map(c => [c.k, LIGHTU[c.k].value])), k0 = orbitK, k1 = D.mode === 'orbit' ? 1 : 0;
+  gliding = true; let done = 0;
+  clearTimeout(restudio);
+  return k => {
+    for (const c of LCTL) LIGHTU[c.k].value = from[c.k] + (D[c.k] - from[c.k]) * k;
+    scene.environmentIntensity = LIGHTU.uLight.value; orbitK = k0 + (k1 - k0) * k;
+    // solid materials are lit by a baked studio: rebake it in small steps on the way
+    if (!state.current?.mat?.uniforms && k < 1 && k - done > .06) { done = k; buildStudio(state.backdrop); }
+    if (k >= 1) { gliding = false; lfam = null; lightFamily(round); }
+  };
+}
 function lightFamily(round){
   const f = round ? 'round' : 'crystal';
   if (f === lfam) return;
@@ -63,7 +79,10 @@ setPad(0, 0);
 const _e = new THREE.Euler(), _r = new THREE.Matrix4(), _o = new THREE.Matrix4(), _t = new THREE.Matrix4();
 function aimLights(){
   _r.makeRotationFromEuler(_e.set(-LSET.el * Math.PI / 180, LSET.az * Math.PI / 180, 0, 'YXZ'));
-  if (LSET.mode === 'orbit') { _o.makeRotationFromEuler(_e.set(view.pitch - HOME.pitch, view.yaw - HOME.yaw, 0, 'XYZ')); _r.premultiply(_o); }
+  if (orbitK > 0) {
+    const yaw = view.yaw - HOME.yaw, turn = Math.PI * 2;         // the short way round, so a half-way mix doesn't spin
+    _o.makeRotationFromEuler(_e.set((view.pitch - HOME.pitch) * orbitK, (yaw - turn * Math.round(yaw / turn)) * orbitK, 0, 'XYZ')); _r.premultiply(_o);
+  }
   _t.copy(_r).transpose();
   LIGHTU.uLightRot.value.setFromMatrix4(_t);
   _e.setFromRotationMatrix(_t, 'XYZ');
@@ -84,4 +103,4 @@ function aimLights(){
 }
 lightFamily(false);
 
-export {aimLights, camLens, lightFamily};
+export {aimLights, camLens, glideLights, lightFamily};
