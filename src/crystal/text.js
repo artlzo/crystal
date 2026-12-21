@@ -7,6 +7,7 @@ import {TEXTU} from '../core/uniforms.js';
 import {setPlanes} from '../materials/glass.js';
 import {MATERIALS} from '../materials/library.js';
 import {lightFamily} from '../core/lighting.js';
+import {onSlider, showSlider, sliderRow} from '../core/rows.js';
 import {SHAPES, V, orbData, seeded, sphereData} from './shapes.js';
 
 // ---------- your own letters: drawn flat with a real font, traced into outlines, then pushed into 3D
@@ -191,7 +192,7 @@ function setShape(S, ready){
   { const bb = d.geo.boundingBox; state.activeSpan = [(bb.min.y + bb.max.y) / 2, (bb.max.y - bb.min.y) / 2]; }
   for (const m of MATERIALS) for (const x of [m.mat, m.mat?.userData.twin]) if (x?.uniforms?.uPlanes) setPlanes(x.uniforms);
   state.wrap.scale.setScalar(shapeScale(S, d));
-  $('shapes').value = SHAPES.indexOf(S); $('shapesv').textContent = S.name;
+  $('shapes').value = SHAPES.indexOf(S);
   lightFamily(!!S.round);
 }
 $('shapes').innerHTML = SHAPES.map((x, i) => `<option value="${i}">${x.name}</option>`).join('');
@@ -210,7 +211,7 @@ $('txt').value = TEXT.str;
 $('txt').addEventListener('input', e => { TEXT.str = e.target.value; retext(); });
 $('txt').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
 $('font').innerHTML = TEXT_FONTS.map((f, i) => `<option value="${i}">${f.name}</option>`).join('');
-const showFont = () => { $('font').value = TEXT.font; $('fontv').textContent = TEXT_FONTS[TEXT.font].name; };
+const showFont = () => { $('font').value = TEXT.font; };
 $('font').addEventListener('change', e => { TEXT.font = +e.target.value; showFont(); retext(true); });
 showFont();
 const TCTL = [
@@ -218,18 +219,14 @@ const TCTL = [
   {k:'bevel', label:'Rounded edges', min:0, max:.14, step:.002, fmt:v => Math.round(v / .14 * 100) + '%'},
   {k:'track', label:'Letter spacing', min:-.08, max:.3, step:.005, fmt:v => Math.round(v * 100)},
 ];
-$('textsliders').innerHTML = TCTL.map(c => `<label class="dk" id="t-${c.k}"><span class="fill"></span><span class="ticks"></span>
-  <span class="lab">${c.label}</span><output class="val"></output><input type="range" min="${c.min}" max="${c.max}" step="${c.step}" aria-label="${c.label}"></label>`).join('');
+$('textsliders').innerHTML = TCTL.map(c => sliderRow({...c, id:'t-' + c.k})).join('');
 function setTextOpt(k, v, quiet){
   const c = TCTL.find(x => x.k === k), row = $('t-' + k);
-  TEXT[k] = +v; row.querySelector('input').value = v; row.querySelector('.val').textContent = c.fmt ? c.fmt(+v) : (+v).toFixed(2);
-  row.style.setProperty('--p', (v - c.min) / (c.max - c.min));
+  TEXT[k] = +v; showSlider(row, v, c.fmt ? c.fmt(+v) : (+v).toFixed(2));
   if (!quiet) retext();
 }
 for (const c of TCTL) {
-  const row = $('t-' + c.k);
-  row.querySelector('input').addEventListener('input', e => setTextOpt(c.k, e.target.value));
-  row.addEventListener('dblclick', () => setTextOpt(c.k, TEXT_DEF[c.k]));
+  onSlider($('t-' + c.k), v => setTextOpt(c.k, v), () => setTextOpt(c.k, TEXT_DEF[c.k]));
   setTextOpt(c.k, TEXT[c.k], true);
 }
 

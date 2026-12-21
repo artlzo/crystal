@@ -1,9 +1,10 @@
 import * as THREE from 'three';
-import {$, wake} from '../core/util.js';
+import {$, now, wake} from '../core/util.js';
 import {MAXP, MORPHU} from '../core/uniforms.js';
 import {MATERIALS} from '../materials/library.js';
 import {BURST, calm, dissolve, pendingSwitch, transition} from '../core/transition.js';
 import {pointers} from '../core/turntable.js';
+import {onSeg, onSlider, showSeg, showSlider, sliderRow} from '../core/rows.js';
 import {SHAPES, V} from './shapes.js';
 import {TEXT, TEXT_FONTS, buildShape, fontCss, prepShapes, setShape, shapeScale} from './text.js';
 import {later, page, state} from '../core/state.js';
@@ -131,26 +132,26 @@ function startMorph(S){
   state.mesh.geometry = g; state.mesh.morphTargetInfluences = [0, 0]; state.mesh.frustumCulled = false;
   if (oldGeo) oldGeo.dispose(); if (oldTex) oldTex.dispose();
   const bb = dB.geo.boundingBox;
-  M = {S, d:dB, A, B, Rs, sA, sB, sNow:sA, geo:g, t0:performance.now() / 1000, t:0, w:0,
+  M = {S, d:dB, A, B, Rs, sA, sB, sNow:sA, geo:g, t0:now(), t:0, w:0,
        spanA:state.activeSpan.slice(), spanB:[(bb.min.y + bb.max.y) / 2, (bb.max.y - bb.min.y) / 2]};
-  state.shape = S; $('shapes').value = SHAPES.indexOf(S); $('shapesv').textContent = S.name;
+  state.shape = S; $('shapes').value = SHAPES.indexOf(S);
   stepMorph(M.t0);
 }
 function finishMorph(){
   const {S, d, geo} = M; M = null;
   setShape(S, d); state.mesh.morphTargetInfluences = [0, 0]; state.mesh.frustumCulled = true;
   geo.dispose();
-  autoNext = performance.now() / 1000 + MORPH.hold; restartMorphBar();
+  autoNext = now() + MORPH.hold; restartMorphBar();
 }
-function stepMorph(now){
+function stepMorph(time){
   if (!M) {
-    if (MORPH.auto && state.mesh && pointers.size === 0 && now >= autoNext && !pendingSwitch && !dissolve.enabled) {
+    if (MORPH.auto && state.mesh && pointers.size === 0 && time >= autoNext && !pendingSwitch && !dissolve.enabled) {
       const list = SHAPES.filter(morphable);
       changeShape(list[(list.indexOf(state.shape) + 1) % list.length]);
     }
     return;
   }
-  const p = Math.min((now - M.t0) / MORPH.time, 1);
+  const p = Math.min((time - M.t0) / MORPH.time, 1);
   const t = M.t = morphEase(p), w = M.w = MORPH.puff * .9 * Math.sin(Math.PI * p);
   state.mesh.morphTargetInfluences[0] = (1 - w) * t; state.mesh.morphTargetInfluences[1] = w;
   MORPHU.uMorph.value.x = t; MORPHU.uMorph.value.y = w;
@@ -166,32 +167,28 @@ const MOCTL = [
   {k:'bounce', label:'Bounce', min:0, max:1, step:.01, fmt:v => Math.round(v * 100) + '%'},
   {k:'puff', label:'Puff', min:0, max:1, step:.01, fmt:v => Math.round(v * 100) + '%'},
 ];
-$('morphrows').innerHTML = MOCTL.map(c => `<label class="dk" id="mo-${c.k}"><span class="fill"></span><span class="ticks"></span>
-  <span class="lab">${c.label}</span><output class="val"></output><input type="range" min="${c.min}" max="${c.max}" step="${c.step}" aria-label="${c.label}"></label>`).join('');
-function restartMorphBar(){ const b = $('mcyc'); b.style.animationDuration = Math.max(MORPH.hold, .05) + 's'; b.classList.remove('run'); void b.offsetWidth; if (MORPH.auto) b.classList.add('run'); }
+$('morphrows').innerHTML = MOCTL.map(c => sliderRow({...c, id:'mo-' + c.k})).join('');
+function restartMorphBar(){ const b = $('mcyc'); b.style.setProperty('--dur', Math.max(MORPH.hold, .05) + 's'); b.classList.remove('run'); void b.offsetWidth; if (MORPH.auto) b.classList.add('run'); }
 function setMorphOpt(k, v){
   const c = MOCTL.find(x => x.k === k), row = $('mo-' + k);
-  MORPH[k] = +v; row.querySelector('input').value = v; row.querySelector('.val').textContent = c.fmt(+v);
-  row.style.setProperty('--p', (v - c.min) / (c.max - c.min));
+  MORPH[k] = +v; showSlider(row, v, c.fmt(+v));
   saveMorph();
 }
 for (const c of MOCTL) {
-  const row = $('mo-' + c.k);
-  row.querySelector('input').addEventListener('input', e => setMorphOpt(c.k, e.target.value));
-  row.addEventListener('dblclick', () => setMorphOpt(c.k, MORPH_DEF[c.k]));
+  onSlider($('mo-' + c.k), v => setMorphOpt(c.k, v), () => setMorphOpt(c.k, MORPH_DEF[c.k]));
   setMorphOpt(c.k, MORPH[c.k]);
 }
 function showMorphToggles(){
-  $('morphon').setAttribute('aria-pressed', MORPH.on); $('morphauto').setAttribute('aria-pressed', MORPH.auto);
+  showSeg($('morphon'), MORPH.on ? 'morph' : 'fade'); $('morphauto').checked = MORPH.auto;
   document.body.classList.toggle('morphing', MORPH.auto);
 }
-$('morphon').addEventListener('click', () => { MORPH.on = !MORPH.on; showMorphToggles(); saveMorph(); });
-$('morphauto').addEventListener('click', () => {
-  MORPH.auto = !MORPH.auto; showMorphToggles(); saveMorph(); wake();
-  autoNext = performance.now() / 1000 + (MORPH.auto ? .35 : 0); restartMorphBar();
+onSeg($('morphon'), v => { MORPH.on = v === 'morph'; saveMorph(); });
+$('morphauto').addEventListener('change', e => {
+  MORPH.auto = e.target.checked; showMorphToggles(); saveMorph(); wake();
+  autoNext = now() + (MORPH.auto ? .35 : 0); restartMorphBar();
 });
 showMorphToggles();
-autoNext = performance.now() / 1000 + 2;
+autoNext = now() + 2;
 setTimeout(prepShapes, 2500);
 
 // fetch the fonts early so picking "Your text" is instant

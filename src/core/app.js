@@ -23,3 +23,4 @@ import './panel.js';
 import './effects.js';
 import './motion-ui.js';
 import './loop.js';
+import './video.js';

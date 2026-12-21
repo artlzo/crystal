@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-aa-theme="dark" data-aa-style="line" data-aa-density="regular">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,65 +7,74 @@
 <meta name="description" content="A live 3D crystal in twenty-three materials: drag to turn, change the cut, morph between shapes, light it and grade it.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&family=Geist+Mono:wght@400;500&family=Archivo+Black&family=Playfair+Display:wght@900&family=Pacifico&family=Fredoka:wght@700&family=Monoton&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&family=Archivo+Black&family=Playfair+Display:wght@900&family=Pacifico&family=Fredoka:wght@700&family=Monoton&display=swap" rel="stylesheet">
 </head>
 <body>
 <div class="stage" id="stage">
   <canvas id="c" aria-label="Interactive 3D crystal. Drag to rotate, pinch or scroll to zoom."></canvas>
-  <div class="load" id="load">Loading crystal</div>
-  <span class="brand"><i></i>Crystal library</span>
+  <div class="load aa-text" data-tone="muted" id="load">Loading crystal</div>
+  <span class="brand aa-text"><i></i>Crystal library</span>
   <div class="title">
-    <span class="idx"><b id="mnum">15</b><span id="mcount"></span></span>
-    <h1 id="mname">Holographic</h1>
-    <p id="mtags">Diffractive / color shift</p>
+    <span class="aa-text" data-role="small" data-tone="muted"><b id="mnum">15</b><span id="mcount"></span></span>
+    <h1 class="aa-text" data-role="title" id="mname">Holographic</h1>
+    <p class="aa-text" data-role="small" data-tone="muted" id="mtags">Diffractive / color shift</p>
   </div>
-  <p class="hint"><span>Drag to turn</span><span>Scroll to zoom</span><span><kbd>←</kbd> <kbd>→</kbd> materials</span></p>
+  <p class="hint aa-text" data-role="small" data-tone="muted"><span>Drag to turn</span><span>Scroll to zoom</span><span><kbd class="aa-kbd">←</kbd> <kbd class="aa-kbd">→</kbd> materials</span></p>
 </div>
 
-<section class="panel" id="panel" aria-label="Controls">
+<section class="aa-panel" data-floating data-sections id="panel" aria-label="Controls">
   <div class="phead">
     <h2>Crystal</h2>
-    <div class="tabs" role="tablist" aria-label="Panel">
-      <button class="tab" role="tab" id="tab-design" aria-selected="true" aria-controls="pane-design">Design</button>
-      <button class="tab" role="tab" id="tab-motion" aria-selected="false" aria-controls="pane-motion">Motion</button>
-      <button class="tab" role="tab" id="tab-fx" aria-selected="false" aria-controls="pane-fx">Effects</button>
+    <div class="aa-tabs" role="tablist" aria-label="Panel">
+      <button role="tab" id="tab-design" aria-selected="true" aria-controls="pane-design">Design</button>
+      <button role="tab" id="tab-motion" aria-selected="false" tabindex="-1" aria-controls="pane-motion">Motion</button>
+      <button role="tab" id="tab-fx" aria-selected="false" tabindex="-1" aria-controls="pane-fx">Effects</button>
     </div>
-    <button class="icon" id="collapse" aria-expanded="true" aria-label="Hide controls">
-      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 4.5h6M11.5 4.5h2M2.5 11.5h2M7.5 11.5h6"/><circle cx="10" cy="4.5" r="1.5"/><circle cx="6" cy="11.5" r="1.5"/></svg>
+    <button class="aa-icon-btn" data-variant="ghost" id="collapse" aria-expanded="true" aria-label="Hide controls">
+      <i data-icon="sliders-horizontal" aria-hidden="true"></i>
     </button>
   </div>
-  <div class="toolbar">
-    <button class="icon" id="mprev" aria-label="Previous material"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9.5 4.5 6 8l3.5 3.5"/></svg></button>
-    <label class="dk"><span class="chip" id="swatch"></span><span class="lab" id="libv">Material</span><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4.5 6.5 8 10l3.5-3.5"/></svg><select id="lib" aria-label="Material"></select></label>
-    <button class="icon" id="mnext" aria-label="Next material"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6.5 4.5 10 8l-3.5 3.5"/></svg></button>
+  <div class="picker">
+    <span class="aa-material-dot" id="swatch"></span>
+    <div class="aa-group" role="group" aria-label="Material">
+      <button class="aa-icon-btn" id="mprev" aria-label="Previous material"><i data-icon="chevron-left" aria-hidden="true"></i></button>
+      <div class="aa-select"><select id="lib" aria-label="Material"></select></div>
+      <button class="aa-icon-btn" id="mnext" aria-label="Next material"><i data-icon="chevron-right" aria-hidden="true"></i></button>
+    </div>
   </div>
-  <div class="scroll" id="pane-design" role="tabpanel" aria-labelledby="tab-design">
+  <div class="scroll aa-sections" id="pane-design" role="tabpanel" aria-labelledby="tab-design">
 <!-- include design-common.html -->
-    <details>
-      <summary>Shape <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4.5 9.5 8 6l3.5 3.5"/></svg></summary>
-      <div class="rows">
-        <label class="dk"><span class="lab">Cut</span><span class="val" id="shapesv"></span><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4.5 6.5 8 10l3.5-3.5"/></svg><select id="shapes" aria-label="Shape"></select></label>
+    <details class="aa-collapse">
+      <summary>Shape</summary>
+      <div class="aa-collapse-body">
+        <div class="aa-row"><span class="aa-label">Cut</span><div class="aa-select"><select id="shapes" aria-label="Shape"></select></div></div>
         <div id="textrows" style="display:none">
-          <label class="dk"><span class="lab">Letters</span><input type="text" id="txt" maxlength="16" spellcheck="false" autocomplete="off" placeholder="Type here" aria-label="Letters"></label>
-          <label class="dk"><span class="lab">Font</span><span class="val" id="fontv"></span><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4.5 6.5 8 10l3.5-3.5"/></svg><select id="font" aria-label="Font"></select></label>
+          <div class="aa-row"><span class="aa-label">Letters</span><div class="aa-field"><input class="aa-input" type="text" id="txt" maxlength="16" spellcheck="false" autocomplete="off" placeholder="Type here" aria-label="Letters"></div></div>
+          <div class="aa-row"><span class="aa-label">Font</span><div class="aa-select"><select id="font" aria-label="Font"></select></div></div>
           <div id="textsliders" style="display:contents"></div>
         </div>
-        <button class="dk act" id="reroll">New random shape</button>
+        <button class="aa-btn" id="reroll">New random shape</button>
       </div>
     </details>
   </div>
-  <div class="scroll" id="pane-motion" role="tabpanel" aria-labelledby="tab-motion" hidden>
+  <div class="scroll aa-sections" id="pane-motion" role="tabpanel" aria-labelledby="tab-motion" hidden>
 <!-- include motion-common.html -->
-    <details>
-      <summary>Morph <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4.5 9.5 8 6l3.5 3.5"/></svg></summary>
-      <div class="rows">
-        <button class="dk" id="morphon" aria-pressed="true" title="How a new cut arrives: a fade, or the old shape melting into the new one"><span class="lab">Change by</span><span class="seg"><span>Fade</span><span>Morph</span></span></button>
-        <button class="dk" id="morphauto" aria-pressed="false"><span class="cyc" id="mcyc"></span><span class="lab">Auto morph</span><span class="seg"><span>Off</span><span>On</span></span></button>
+    <details class="aa-collapse">
+      <summary>Morph</summary>
+      <div class="aa-collapse-body">
+        <div class="aa-row" title="How a new cut arrives: a fade, or the old shape melting into the new one"><span class="aa-label">Change by</span><div class="aa-seg" id="morphon" role="radiogroup" aria-label="Change by"><label><input type="radio" name="morphon" value="fade" checked><span>Fade</span></label><label><input type="radio" name="morphon" value="morph"><span>Morph</span></label></div></div>
+        <div class="aa-row"><span class="aa-label">Auto morph</span><label class="aa-switch"><input type="checkbox" role="switch" id="morphauto" aria-label="Auto morph"><span class="aa-switch-track"></span></label></div>
+        <div class="aa-progress cyc" data-size="sm" id="mcyc" aria-hidden="true"></div>
         <div id="morphrows" style="display:contents"></div>
       </div>
     </details>
+<!-- include video.html -->
   </div>
 <!-- include pane-fx.html -->
+  <div class="foot">
+    <div class="aa-progress" id="exportbar" role="progressbar" aria-label="Exporting video" aria-valuemin="0" aria-valuemax="100" hidden></div>
+    <button class="aa-btn" data-variant="primary" id="exportvideo"><i data-icon="video" aria-hidden="true"></i><span id="exportvideov">Export video</span></button>
+  </div>
 </section>
 <script type="module" src="/src/crystal/main.js"></script>
 </body>

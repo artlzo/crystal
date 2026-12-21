@@ -10,8 +10,15 @@ import {$} from './util.js';
   }
 }
 // ---------- panel tabs: Design / Motion / Effects
-for (const t of ['design', 'motion', 'fx']) $('tab-' + t).addEventListener('click', () => {
+const TABS = ['design', 'motion', 'fx'];
+for (const t of TABS) $('tab-' + t).addEventListener('click', () => {
   if ($('panel').classList.contains('min')) $('collapse').click();
-  for (const u of ['design', 'motion', 'fx']) { $('tab-' + u).setAttribute('aria-selected', u === t); $('pane-' + u).hidden = u !== t; }
+  for (const u of TABS) { $('tab-' + u).setAttribute('aria-selected', u === t); $('tab-' + u).tabIndex = u === t ? 0 : -1; $('pane-' + u).hidden = u !== t; }
   $('fxmenu').hidden = true;
+});
+document.querySelector('#panel [role=tablist]').addEventListener('keydown', e => {
+  const d = {ArrowLeft:-1, ArrowRight:1}[e.key]; if (!d) return;
+  e.preventDefault(); e.stopPropagation();                  // move between tabs, not between materials
+  const i = TABS.findIndex(t => 'tab-' + t === e.target.id), next = $('tab-' + TABS[(i + d + TABS.length) % TABS.length]);
+  next.click(); next.focus();
 });

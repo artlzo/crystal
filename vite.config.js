@@ -19,7 +19,9 @@ export default defineConfig({
     rollupOptions:{
       input:{crystal:resolve(__dirname, 'index.html'), devices:resolve(__dirname, 'devices.html')},
       // state.js gets a chunk of its own: each page's config fills it in before the app chunk runs
-      output:{manualChunks:id => id.includes('node_modules/three') ? 'three' : id.endsWith('/src/core/state.js') ? 'state'
+      // Vite's import helper too: both the pages and the app use it, and inside the app chunk it would pull the app in early
+      output:{manualChunks:id => id.includes('vite/preload-helper') ? 'preload' : id.includes('node_modules/three') ? 'three' : id.endsWith('/src/core/state.js') ? 'state'
+        : id.endsWith('/src/core/encode.js') ? undefined   // the video encoder loads on the first export
         : id.includes('/src/core/') || id.includes('/src/materials/') ? 'app' : undefined},
     },
   },

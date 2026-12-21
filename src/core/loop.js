@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {$, awakeUntil, wake} from './util.js';
+import {$, awakeUntil, now, wake} from './util.js';
 import {BGU} from './uniforms.js';
 import {MATERIALS} from '../materials/library.js';
 import {MAX_PR, MIN_PR, camera, renderer, scene, stage} from './renderer.js';
@@ -9,6 +9,7 @@ import {refine} from './still.js';
 import {calm, dissolve, dissolveS, dissolveStart, motion, paintAll, pendingSwitch, sizeSnap, snapTex, startPendingSwitch} from './transition.js';
 import {fling, goal, pointers, stepView, view} from './turntable.js';
 import {renderSwatch} from './swatch.js';
+import {stepCycle} from './library-ui.js';
 import {aimLights, camLens} from './lighting.js';
 import {later, page, state} from './state.js';
 
@@ -20,7 +21,7 @@ $('collapse').addEventListener('click', e => {
 });
 const fit = (exporting = false) => {
   wake();
-  const w = stage.clientWidth, h = stage.clientHeight;
+  const w = state.output?.w ?? stage.clientWidth, h = state.output?.h ?? stage.clientHeight;
   renderer.setSize(w, h, false);
   composer.setSize(w, h);
   renderer.getDrawingBufferSize(BGU.uRes.value);
@@ -35,7 +36,7 @@ const fit = (exporting = false) => {
   const open = !$('panel').classList.contains('min');
   const dx = sheet || !open || w <= 900 ? 0 : Math.round((w - pr.left + 14) / 2);
   const dy = sheet ? Math.round(pr.height * .32) : 0;
-  if (exporting) camera.clearViewOffset(); else camera.setViewOffset(w, h, dx, dy, w, h);   // an export is centered
+  if (exporting || state.output) camera.clearViewOffset(); else camera.setViewOffset(w, h, dx, dy, w, h);   // an export is centered
   camera.updateProjectionMatrix();
 };
 const ro = new ResizeObserver(() => fit()); ro.observe(stage);
@@ -102,23 +103,27 @@ async function warmUp(){
   swatchRT.dispose(); probe.geometry.dispose(); mg.dispose();
 }
 
-const clock = new THREE.Clock();
 const inv = new THREE.Matrix4(), toView = new THREE.Matrix4(), corner = new THREE.Vector3();
-let frame = 0;
+let frame = 0, last = now();
 renderer.setAnimationLoop(() => {
-  const dt = Math.min(clock.getDelta(), 0.05);
+  if (state.output) return;                                 // a video export is drawing the frames itself
+  const t = now(), dt = Math.min(Math.max(t - last, 0), 0.05); last = t;
+  drawFrame(t, dt);
+});
+function drawFrame(time, dt){
   stepView(dt);
-  page.step(performance.now() / 1000);
+  page.step(time);
+  stepCycle();
   const glassy = !!state.current?.mat?.uniforms;
-  const live = moving() || page.busy() || dissolve.enabled || pendingSwitch || state.backdrop.id || glassy || performance.now() / 1000 < awakeUntil;
+  const live = moving() || page.busy() || dissolve.enabled || pendingSwitch || state.backdrop.id || glassy || state.output || time < awakeUntil;
   if (!live) { drew = false; if (state.mesh) refine.step(); return; }   // nothing changed: smooth the last frame, then leave it up
   refine.reset();
-  if (drew && !dissolve.enabled) tuneQuality(clock.elapsedTime, dt); else qT0 = 0;   // a fade draws twice: don't judge speed by it
+  if (drew && !dissolve.enabled && !state.output) tuneQuality(time, dt); else qT0 = 0;   // a fade draws twice: don't judge speed by it
   drew = true;
   camera.position.set(0, 0.2, view.dist).multiplyScalar(camLens.k); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
   aimLights();
   if (state.wrap) {
-    const f = calm.matches ? 0 : motion.float, t = clock.elapsedTime;   // float: a slow bob and sway, like it hangs in water
+    const f = calm.matches ? 0 : motion.float, t = time;   // float: a slow bob and sway, like it hangs in water
     state.wrap.position.y = f * 0.16 * Math.sin(t * 1.15);
     state.wrap.rotation.set(view.pitch + f * 0.05 * Math.sin(t * 0.9 + 1), view.yaw, f * 0.045 * Math.sin(t * 0.7), 'XYZ');
     state.wrap.updateMatrixWorld(true);
@@ -129,7 +134,7 @@ renderer.setAnimationLoop(() => {
     gu.uCam.value.copy(camera.position).applyMatrix4(inv);
     toView.multiplyMatrices(camera.matrixWorldInverse, state.mesh.matrixWorld);
     gu.uToView.value.setFromMatrix4(toView);
-    gu.uTime.value = clock.elapsedTime;
+    gu.uTime.value = time;
   }
   if (state.backdrop.id && state.mesh) {
     // where the crystal is on screen, for its shadow
@@ -142,25 +147,25 @@ renderer.setAnimationLoop(() => {
     }
     BGP.uObj.value.set((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2 * .62, (y1 - y0) / 2 * .8);
     BGP.uCaustic.value = page.caustic(u);
-    BGP.uTime.value = clock.elapsedTime;
-    if (++frame % (state.backdrop.every || 1) === 0) paintBackdrop();
+    BGP.uTime.value = time;
+    if (++frame % (state.output ? 1 : state.backdrop.every || 1) === 0) paintBackdrop();
   }
-  grain.uniforms.uT.value = clock.elapsedTime;
+  grain.uniforms.uT.value = time;
   if (dissolve.enabled) {
     corner.set(0, 0, 0).applyMatrix4(state.wrap ? state.wrap.matrixWorld : camera.matrixWorld).project(camera);
     dissolve.uniforms.uC.value.set(corner.x * .5 + .5, corner.y * .5 + .5);
-    const k = (clock.elapsedTime - dissolveStart) / dissolveS();
+    const k = (time - dissolveStart) / dissolveS();
     if (k >= 1) { dissolve.enabled = false; state.liveOld = null; } else dissolve.uniforms.uP.value = k * k * (3 - 2 * k);
   }
   if (dissolve.enabled && state.liveOld && state.mesh) {         // draw the outgoing material this frame too, still turning
-    const now = state.current.mat; paintAll(state.liveOld); dissolve.enabled = false;
+    const mat = state.current.mat; paintAll(state.liveOld); dissolve.enabled = false;
     composer.render();
     sizeSnap(); renderer.setRenderTarget(null); renderer.copyFramebufferToTexture(snapTex);
-    paintAll(now); dissolve.enabled = true;
+    paintAll(mat); dissolve.enabled = true;
   }
   composer.render();
-  if (pendingSwitch) startPendingSwitch(clock.elapsedTime);
-});
+  if (pendingSwitch) startPendingSwitch(time);
+}
 
-export {fit, warmUp};
+export {drawFrame, fit, warmUp};
 Object.assign(later, {fit});   // used by parts that load earlier
