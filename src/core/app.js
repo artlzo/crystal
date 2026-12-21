@@ -12,6 +12,7 @@ import '../materials/library.js';
 import './renderer.js';
 import './backdrop.js';
 import './post.js';
+import './still.js';
 import './transition.js';
 import './turntable.js';
 import './backdrop-ui.js';

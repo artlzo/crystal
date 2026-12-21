@@ -3,6 +3,7 @@ import {$} from '../core/util.js';
 import {canvas, renderer, scene, stage} from '../core/renderer.js';
 import {dissolve} from '../core/transition.js';
 import {bloom, composer, grain} from '../core/post.js';
+import {renderStill} from '../core/still.js';
 import {slug} from '../materials/library.js';
 import {state} from '../core/state.js';
 import {fit} from '../core/loop.js';
@@ -17,7 +18,7 @@ $('export').addEventListener('click', () => {
   const amt = grain.uniforms.uAmt.value, vig = grain.uniforms.uVig.value, bg = scene.background, clear = clearBg;
   if (clear) { scene.background = null; renderer.setClearColor(0x000000, 0); bloom.enabled = false; grain.uniforms.uVig.value = 0; }
   renderer.setPixelRatio(k); composer.setPixelRatio(k); fit(true);
-  composer.render();
+  renderStill();
   if (clear) { scene.background = bg; renderer.setClearColor(0x000000, 1); bloom.enabled = true; grain.uniforms.uVig.value = vig; }
   const filename = `${device.name}-${slug(state.current)}${clear ? '-transparent' : ''}.png`.toLowerCase();
   canvas.toBlob(async blob => {

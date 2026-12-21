@@ -248,7 +248,10 @@ function backdropAverage(){
   box([-.35, -.25, .9], .5, .05, 1.6);           // low bar, front
   rims.push(box([.45, .5, -.75], .05, .45, 4), box([-.45, .5, -.75], .05, .45, 4));   // back rim strips
   const fills = [box([0, .55, .85], 1.3, .7, 1, 0xffffff, soft), box([0, 1, .2], 1.2, .9, 1)];   // the light tent (Fill)
-  if (page.kind === 'devices') { box([0, .32, 1], 1.05, .42, 0.75, 0xffffff, soft); box([0, .95, -.3], .8, .06, 2.2); }   // a big soft gradient behind the camera (the product-shot sheen on flat faces) and a thin top strip (crisp highlights along the edges)   else box([0, .15, 1], .9, .35, 0.15);           // big soft fill from the camera side
+  if (page.kind === 'devices') {
+    box([0, .32, 1], 1.05, .42, 0.75, 0xffffff, soft);   // a big soft gradient behind the camera: the product-shot sheen on flat faces
+    box([0, .95, -.3], .8, .06, 2.2);                    // a thin top strip: crisp highlights along the edges
+  } else box([0, .15, 1], .9, .35, 0.15);                // big soft fill from the camera side
   box([.85, .1, .5], .18, .9, 0.9, 0xffffff, soft);   // big gradient panels left and right of the camera
   box([-.85, .1, .5], .18, .9, 0.75, 0xf0f4ff, soft);
   box([.3, -.4, 1], .3, .08, 2.5);               // small bar under the camera

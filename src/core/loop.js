@@ -5,6 +5,7 @@ import {MATERIALS} from '../materials/library.js';
 import {MAX_PR, MIN_PR, camera, renderer, scene, stage} from './renderer.js';
 import {BGP, paintBackdrop, sizeBackdrop} from './backdrop.js';
 import {bloom, composer, grain, setSamples} from './post.js';
+import {refine} from './still.js';
 import {calm, dissolve, dissolveS, dissolveStart, motion, paintAll, pendingSwitch, sizeSnap, snapTex, startPendingSwitch} from './transition.js';
 import {fling, goal, pointers, stepView, view} from './turntable.js';
 import {renderSwatch} from './swatch.js';
@@ -110,7 +111,8 @@ renderer.setAnimationLoop(() => {
   page.step(performance.now() / 1000);
   const glassy = !!state.current?.mat?.uniforms;
   const live = moving() || page.busy() || dissolve.enabled || pendingSwitch || state.backdrop.id || glassy || performance.now() / 1000 < awakeUntil;
-  if (!live) { drew = false; return; }                      // nothing changed: the last frame stays up
+  if (!live) { drew = false; if (state.mesh) refine.step(); return; }   // nothing changed: smooth the last frame, then leave it up
+  refine.reset();
   if (drew && !dissolve.enabled) tuneQuality(clock.elapsedTime, dt); else qT0 = 0;   // a fade draws twice: don't judge speed by it
   drew = true;
   camera.position.set(0, 0.2, view.dist).multiplyScalar(camLens.k); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();

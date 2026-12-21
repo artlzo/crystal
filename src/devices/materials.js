@@ -8,16 +8,16 @@ import {P, Q, phys} from '../materials/solid.js';
 const swap = (name, o) => Object.assign(MATERIALS.find(m => m.name === name), o);
 
 swap('Glass', {
-  make:() => phys({color:0xffffff, metalness:0, roughness:0.02, transmission:1, thickness:0.8, ior:1.5, dispersion:0.6, envMapIntensity:1.2}, 0, {uSmudge:0.02}),
+  make:() => phys({color:0xffffff, metalness:0, roughness:0.02, transmission:1, thickness:0.2, ior:1.5, dispersion:0.6, envMapIntensity:1.2}, 0, {uSmudge:0.02}),
   controls:[C('Tint', '#ffffff'), P('roughness', 'Roughness', 0, 0.6, 0.01), P('thickness', 'Thickness', 0, 3, 0.01), P('ior', 'IOR', 1, 2.33, 0.01)]});
 swap('Frosted glass', {
-  make:() => phys({color:0xf4f6f8, metalness:0, roughness:0.42, transmission:1, thickness:1.2, ior:1.5, envMapIntensity:1.1}, 0, {uSmudge:0.05}),
+  make:() => phys({color:0xf4f6f8, metalness:0, roughness:0.42, transmission:1, thickness:0.25, ior:1.5, envMapIntensity:1.1}, 0, {uSmudge:0.05}),
   controls:[C('Tint', '#f4f6f8'), P('roughness', 'Frost', 0.1, 0.8, 0.01), P('thickness', 'Thickness', 0, 3, 0.01), P('transmission', 'Clarity', 0, 1, 0.01)]});
 swap('Acrylic', {
-  make:() => phys({color:0xffffff, metalness:0, roughness:0.04, transmission:1, thickness:1.4, ior:1.49, dispersion:6, envMapIntensity:1.2}, 0, {uSmudge:0.03}),
+  make:() => phys({color:0xffffff, metalness:0, roughness:0.04, transmission:1, thickness:0.3, ior:1.49, dispersion:6, envMapIntensity:1.2}, 0, {uSmudge:0.03}),
   controls:[C('Tint', '#ffffff'), P('dispersion', 'Color split', 0, 12, 0.1), P('thickness', 'Thickness', 0, 3, 0.01), P('roughness', 'Roughness', 0, 0.6, 0.01)]});
 swap('Holographic', {
-  make:() => phys({color:0xffffff, metalness:0, roughness:0.05, transmission:1, thickness:1.2, ior:1.6, dispersion:4,
+  make:() => phys({color:0xffffff, metalness:0, roughness:0.05, transmission:1, thickness:0.3, ior:1.6, dispersion:4,
     iridescence:1, iridescenceIOR:1.8, iridescenceThicknessRange:[200, 900], envMapIntensity:1.3}, 0, {uSmudge:0.02}),
   controls:[P('iridescence', 'Rainbow film', 0, 1, 0.01), P('dispersion', 'Color split', 0, 10, 0.1), P('roughness', 'Roughness', 0, 0.6, 0.01)]});
 // oil: a thin clear shell with a rainbow film (pattern 14) instead of the crystal's traced hollow film
