@@ -154,7 +154,20 @@ float exitText(vec3 o, vec3 d, out vec3 n){
 // mid-morph (shape 4): trace the ray out through the old cut and the new one (both have flat faces or are
 // balls, so that's exact and cheap), then blend where it leaves and which way that surface faces
 float exitCut(vec3 o, vec3 d, int row, int cnt, float R, out vec3 n){
-  if (cnt == 0){ float b = dot(o, d), c = dot(o, o) - R * R, t = -b + sqrt(max(b * b - c, 0.)); n = normalize(o + d * t); return max(t, 0.); }
+  if (cnt <= 0){                          // a ball; below zero: one with that many facets
+    float b = dot(o, d), c = dot(o, o) - R * R, t = -b + sqrt(max(b * b - c, 0.)); vec3 q = normalize(o + d * t); n = q;
+    if (cnt < 0){
+      float best = -1e5; vec3 f = q;
+      for (int i = 0; i < MAXP; i++){
+        if (i >= -cnt) break;
+        vec4 pl = row == 0 ? uPlanes[i] : texelFetch(uMorphPl, ivec2(i, 1), 0);
+        float sc = dot(q, pl.xyz) + pl.w; if (sc > best){ best = sc; f = pl.xyz; }
+      }
+      n = normalize(mix(q, f, row == 0 ? uMorphK.z : uMorphK.w));
+      if (dot(n, d) < .05) n = q;
+    }
+    return max(t, 0.);
+  }
   float tMin = 1e5; n = d;
   for (int i = 0; i < MAXP; i++){
     if (i >= cnt) break;

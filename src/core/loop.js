@@ -54,12 +54,13 @@ function tuneQuality(t, dt){
   // aim for the screen's own rate (60, 120...): measured from the quickest frames seen
   // on fast screens (120 Hz) it gives up a little sharpness to keep up, but never goes below 1x for it
   const slow = vsync * 1.3, fine = vsync * 1.08, floor = vsync < 1 / 90 && avg < 1 / 48 ? Math.max(1, MIN_PR) : MIN_PR;
-  if (avg > slow) { qGood = 0; if (++qBad >= 2 && state.pr > floor) { qBad = 0; state.prCeil = state.pr; setPR(Math.max(floor, state.pr - 0.25)); } return; }
-  qBad = 0;
+  // a change of sharpness shows as a jump, so it waits for a morph to land
+  if (avg > slow) { qGood = 0; if (++qBad >= 2 && state.pr > floor && page.steady()) { qBad = 0; state.prCeil = state.pr; setPR(Math.max(floor, state.pr - 0.25)); } return; }
+  qBad = Math.max(0, qBad - .5);                               // slow spells between smooth ones still add up
   if (avg > fine || state.pr >= MAX_PR) { qGood = 0; return; }
   qGood++;
   if (qGood >= 20) state.prCeil = MAX_PR + 0.25;                       // smooth for half a minute: allow another try higher up
-  if (qGood % 3 === 0 && state.pr + 0.25 < state.prCeil - 1e-3) setPR(Math.min(state.pr + 0.25, MAX_PR));
+  if (qGood % 3 === 0 && page.steady() && state.pr + 0.25 < state.prCeil - 1e-3) setPR(Math.min(state.pr + 0.25, MAX_PR));
 }
 
 // ---------- draw only while something changes. Any click, key or slider wakes it for a moment;
