@@ -1,5 +1,5 @@
 import {page, state} from './state.js';
-import {$, wake} from './util.js';
+import {$, now, wake} from './util.js';
 import {TEXTURES} from '../materials/textures.js';
 import {MATERIALS, slug} from '../materials/library.js';
 import {BURST, motion, transition} from './transition.js';
@@ -22,9 +22,9 @@ function show(m){
 }
 const showWithDissolve = m => { if (m !== state.current) transition(BURST, () => show(m), state.current?.mat); };
 $('lib').innerHTML = MATERIALS.map((x, i) => `<option value="${i}">${x.n}  ${x.name}</option>`).join('');
-$('lib').addEventListener('change', e => { showWithDissolve(MATERIALS[+e.target.value]); if (cycleTimer) startCycle(); });
+$('lib').addEventListener('change', e => { showWithDissolve(MATERIALS[+e.target.value]); if (cycleAt) startCycle(); });
 const stepMaterial = d => { const m = MATERIALS[(MATERIALS.indexOf(state.current) + d + MATERIALS.length) % MATERIALS.length];
-  $('lib').value = MATERIALS.indexOf(m); $('libv').textContent = m.name; showWithDissolve(m); if (cycleTimer) startCycle(); };
+  $('lib').value = MATERIALS.indexOf(m); $('libv').textContent = m.name; showWithDissolve(m); if (cycleAt) startCycle(); };
 $('mprev').addEventListener('click', () => stepMaterial(-1));
 $('mnext').addEventListener('click', () => stepMaterial(1));
 addEventListener('keydown', e => {
@@ -34,25 +34,25 @@ addEventListener('keydown', e => {
 });
 
 // ---------- auto cycle: a new material every few seconds, with a dissolve
-let cycleTimer = null;
+let cycleAt = 0;                                 // when the next one is due (0: off). The render loop checks it
 function startCycle(){
-  clearInterval(cycleTimer);
-  cycleTimer = setInterval(nextMaterial, motion.every * 1000);
+  cycleAt = now() + motion.every;
   $('cyc').style.animationDuration = motion.every + 's';
   $('cycle').setAttribute('aria-pressed', 'true'); document.body.classList.add('cycling'); restartBar();
 }
 function stopCycle(){
-  if (!cycleTimer) return;
-  clearInterval(cycleTimer); cycleTimer = null;
+  if (!cycleAt) return;
+  cycleAt = 0;
   $('cycle').setAttribute('aria-pressed', 'false'); document.body.classList.remove('cycling');
 }
+function stepCycle(){ if (cycleAt && now() >= cycleAt) { cycleAt = now() + motion.every; nextMaterial(); } }
 function restartBar(){ const b = $('cyc'); b.classList.remove('run'); void b.offsetWidth; b.classList.add('run'); }
 function nextMaterial(){
   const next = MATERIALS[(MATERIALS.indexOf(state.current) + 1) % MATERIALS.length];
   showWithDissolve(next);
   restartBar();
 }
-$('cycle').addEventListener('click', () => cycleTimer ? stopCycle() : startCycle());
+$('cycle').addEventListener('click', () => cycleAt ? stopCycle() : startCycle());
 addEventListener('hashchange', () => { const m = fromHash(); if (m) showWithDissolve(m); });
 
 function buildControls(){
@@ -91,4 +91,4 @@ function buildControls(){
   }
 }
 
-export {cycleTimer, fromHash, show, startCycle};
+export {cycleAt, fromHash, show, startCycle, stepCycle};

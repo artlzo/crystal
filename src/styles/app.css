@@ -132,6 +132,22 @@ button.act{justify-content:center}
 .cycling #cyc,.morphing #mcyc{opacity:1}.cyc.run{animation:fill 5s linear forwards}@keyframes fill{to{transform:scaleX(1)}}
 .morphing #morphauto::after{content:"";position:absolute;left:0;bottom:0;height:2px;width:100%;background:var(--spectrum);opacity:.8}
 .cycling #cycle::after{content:"";position:absolute;left:0;bottom:0;height:2px;width:100%;background:var(--spectrum);opacity:.8}
+/* export buttons, pinned under the panel's rows, and the toast */
+.export{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;height:38px;margin-top:10px;border-radius:9px;
+  background:#f2f2f3;color:#111;font:600 13px var(--sans);cursor:pointer;transition:background .15s,transform .1s;flex:none}
+.export:hover{background:#fff}.export:active{transform:scale(.98)}
+.export:focus-visible{box-shadow:0 0 0 2px rgba(24,184,255,.7)}
+.export svg{width:15px;height:15px}
+.foot{flex:none;display:grid;gap:6px;margin:8px -12px 0;padding:10px 12px 0;border-top:1px solid var(--line)}
+.foot .export{margin-top:0}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,10px);padding:8px 14px;border-radius:999px;background:rgba(20,20,22,.92);
+  font-weight:500;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:6}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.exports{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+/* while a video exports: the button fills up, the canvas shows each frame at the video's own shape */
+.export.busy{background:linear-gradient(90deg,#f2f2f3 calc(var(--p,0) * 100%),#a9a9ae 0)}
+.exporting .stage{cursor:default}.exporting canvas{object-fit:contain;pointer-events:none}
+.panel [inert]{opacity:.45}
 [hidden]{display:none!important}
 :focus-visible{outline:none}
 

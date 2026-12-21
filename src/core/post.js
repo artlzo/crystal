@@ -30,7 +30,7 @@ class ScenePass extends Pass {
 const scenePass = new ScenePass();
 composer.addPass(scenePass);
 // at full Retina sharpness the screen's own pixels already smooth the edges; multisample only below that
-function setSamples(){ const want = renderer.getPixelRatio() >= 1.9 ? 0 : 4;
+function setSamples(want = renderer.getPixelRatio() >= 1.9 ? 0 : 4){
   if (scenePass.msaa.samples !== want) { scenePass.msaa.dispose(); scenePass.msaa.samples = want; } }
 setSamples();
 const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.22, 0.45, 0.85);
