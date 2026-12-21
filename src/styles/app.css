@@ -54,9 +54,16 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 /* toasts sit over the stage, clear of the panel */
 .aa-toasts{right:auto;left:50%;translate:-50%;justify-items:center}
 
+/* phones: a sheet at the bottom, tall enough to work in. Its height stays put between tabs, so the object doesn't jump.
+   The picker already names the material, so the title waits until the sheet is closed; Export's button stays on its own tab */
 @media(max-width:760px){
-  #panel{top:auto;bottom:0;right:0;left:0;width:auto;max-height:46%;border-radius:var(--aa-radius-lg) var(--aa-radius-lg) 0 0;border-width:1px 0 0}
-  .brand,.hint{display:none}.title{left:var(--aa-space-4);top:var(--aa-space-4);bottom:auto;max-width:calc(100% - 32px)}
+  #panel{top:auto;bottom:0;right:0;left:0;width:auto;height:56%;max-height:none;border-radius:var(--aa-radius-lg) var(--aa-radius-lg) 0 0;border-width:1px 0 0}
+  #panel.min{height:auto}
+  .phead .aa-tabs,.phead [role=tab],#panel .scroll{flex:1}
+  .scroll{overscroll-behavior:contain;align-content:start}
+  body:not(.exporting) #panel:is(.min,:has(#pane-export[hidden])) .foot{display:none}
+  .brand,.hint,body:has(#panel:not(.min)) .title{display:none}
+  .title{left:var(--aa-space-4);top:var(--aa-space-4);bottom:auto;max-width:calc(100% - 32px)}
   .aa-toasts{top:var(--aa-space-4);bottom:auto}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
