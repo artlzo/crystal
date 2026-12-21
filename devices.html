@@ -61,11 +61,15 @@
   </div>
   <div class="scroll" id="pane-motion" role="tabpanel" aria-labelledby="tab-motion" hidden>
 <!-- include motion-common.html -->
+<!-- include video.html -->
   </div>
 <!-- include pane-fx.html -->
   <div class="foot">
   <button class="dk" id="clearbg" aria-pressed="false"><span class="lab">Transparent background</span><span class="seg"><span>Off</span><span>On</span></span></button>
-  <button class="export" id="export"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg>Export PNG</button>
+  <div class="exports">
+    <button class="export" id="export"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg>Export PNG</button>
+    <button class="export" id="exportvideo"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="1.8" y="4" width="8.4" height="8" rx="1.6"/><path d="m10.2 7.2 4-2.2v6l-4-2.2"/></svg><span id="exportvideov">Export video</span></button>
+  </div>
   </div>
 </section>
 <div class="drop">Drop to put it on the screen</div>

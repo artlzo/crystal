@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 import {$, wake} from '../core/util.js';
 import {page, state} from '../core/state.js';
+import {toast} from '../core/save.js';
 import {scene} from '../core/renderer.js';
 import {HOME, goal, stopFling, view} from '../core/turntable.js';
 import {BURST, transition} from '../core/transition.js';
@@ -353,8 +354,6 @@ addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; doc
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; document.body.classList.remove('dragging'); takeImage(e.dataTransfer.files[0]); });
 addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith('image/')); if (f) takeImage(f); });
-let toastTimer;
-function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 1800); }
 document.fonts?.load('600 80px Inter').then(() => device && !userImage && drawScreen());
 
 
@@ -366,4 +365,4 @@ show(fromHash() || MATERIALS[15]);
 setTimeout(warmUp, 1500);
 setInterval(() => { if (!userImage) drawScreen(); }, 30000);   // keep the clock on the wallpaper current
 
-export {device, toast};
+export {device};

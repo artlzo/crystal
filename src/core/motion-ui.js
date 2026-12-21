@@ -1,7 +1,7 @@
 import {$, wake} from './util.js';
 import {MOTION_DEF, motion, saveMotion} from './transition.js';
 import {goHome, view} from './turntable.js';
-import {cycleTimer, startCycle} from './library-ui.js';
+import {cycleAt, startCycle} from './library-ui.js';
 import {sliderPos} from './effects.js';
 
 $('spin').addEventListener('click', e => { view.spin = !view.spin; e.currentTarget.setAttribute('aria-pressed', view.spin); });
@@ -18,7 +18,7 @@ function setMotion(k, v, start = false){
   const c = MCTL.find(x => x.k === k), row = $('m-' + k);
   motion[k] = +v; row.querySelector('input').value = v; row.querySelector('.val').textContent = c.fmt ? c.fmt(v) : (+v).toFixed(2);
   sliderPos(row, c, v);
-  if (k === 'every' && cycleTimer) startCycle();
+  if (k === 'every' && cycleAt) startCycle();
   if (k === 'rpm' && +v !== 0 && !view.spin && !start) $('spin').click();   // moving the speed turns spinning on
   saveMotion(); wake();
 }
