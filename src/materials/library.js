@@ -17,7 +17,7 @@ const MATERIALS = [
      {uBump:0.0015, uSmudge:0.03}),
    controls:[C('Color', '#d2d3d6'), Q('uVein', 'Grain', 0, 2, 0.01), P('anisotropy', 'Highlight stretch', 0, 1, 0.01), P('roughness', 'Roughness', 0, 0.8, 0.01)]},
   {n:'03', name:'Titanium', tags:'Cool grey metal<br>Faint heat tint', proc:true,
-   make:() => phys({color:0x9a9ea6, metalness:1, roughness:0.22, anisotropy:0.35, iridescence:0.35, iridescenceIOR:2.2,
+   make:() => phys({color:0x9a9ea6, metalness:1, roughness:0.22, anisotropy:0.35, iridescence:0.12, iridescenceIOR:2.2,
      iridescenceThicknessRange:[180, 340], envMapIntensity:1.25}, 7, {uBump:0.0008, uSmudge:0.04}),
    controls:[C('Color', '#9a9ea6'), P('iridescence', 'Heat tint', 0, 1, 0.01), P('roughness', 'Roughness', 0, 0.8, 0.01), P('envMapIntensity', 'Reflection', 0, 3, 0.01)]},
   {n:'04', name:'Obsidian', tags:'Volcanic glass<br>Black / polished', proc:true,

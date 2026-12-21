@@ -340,16 +340,23 @@ const PATTERNS = {
   }`,
 };
 
+// three.js ignores a material's envMapIntensity when the light comes from the scene's environment, so the
+// shader scales reflections itself. expr: a GLSL number to multiply them by
+const scaleReflections = (frag, expr) => frag.replace('#include <envmap_physical_pars_fragment>',
+  THREE.ShaderChunk.envmap_physical_pars_fragment.replaceAll('* envMapIntensity', `* envMapIntensity * ${expr}`));
+
 function procMaterial(o, kind, set){
   const m = new THREE.MeshPhysicalMaterial(o);
   const u = m.userData.u = {uVein:{value:1}, uScale:{value:1}, uSeed:{value:Math.random() * 60}, uBump:{value:0}, uSmudge:{value:0.06}, uFlow:{value:1}, uCoatBump:{value:0}};
   for (const k in set) u[k].value = set[k];
+  const env0 = m.envMapIntensity;                       // the Reflection slider, relative to the preset
+  u.uEnv = {get value(){ return m.envMapIntensity / env0; }};
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = 'varying vec3 vObjPos;\n' + sh.vertexShader.replace('#include <morphtarget_vertex>', '#include <morphtarget_vertex>\n  vObjPos = transformed;');
-    sh.fragmentShader = 'varying vec3 vObjPos;\nuniform float uVein, uScale, uSeed, uBump, uSmudge, uFlow, uCoatBump;\nfloat pFilm = -1.;\nvec3 pEmit = vec3(0.);\n' + NOISE_GLSL + '\n' + PATTERNS[kind] +
+    sh.fragmentShader = 'varying vec3 vObjPos;\nuniform float uVein, uScale, uSeed, uBump, uSmudge, uFlow, uCoatBump, uEnv;\nfloat pFilm = -1.;\nvec3 pEmit = vec3(0.);\n' + NOISE_GLSL + '\n' + PATTERNS[kind] +
       (PATTERNS[kind].includes('procLate') ? '' : '\nvoid procLate(inout vec3 c, vec3 n, vec3 v){}') + '\n' +
-      sh.fragmentShader
+      scaleReflections(sh.fragmentShader, 'uEnv')
       .replace('#include <map_fragment>', `#include <map_fragment>
   float pR = 1., pH = 0.;
   diffuseColor.rgb *= proc(vObjPos, pR, pH);`)
@@ -379,4 +386,4 @@ function procMaterial(o, kind, set){
   return m;
 }
 
-export {P, Q, phys};
+export {P, Q, phys, scaleReflections};

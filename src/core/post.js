@@ -41,7 +41,7 @@ const NOISE_TEX = (() => {
   const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter;
   t.needsUpdate = true; return t; })();
 const grain = new ShaderPass({
-  uniforms:{tDiffuse:{value:null}, uT:{value:0}, uAmt:{value:0}, uVig:{value:0}, uVigIn:{value:.35}, uSize:{value:1.2}, uNoise:{value:0}, uPR:{value:1},
+  uniforms:{tDiffuse:{value:null}, tScene:{value:null}, uT:{value:0}, uAmt:{value:0}, uVig:{value:0}, uVigIn:{value:.35}, uSize:{value:1.2}, uNoise:{value:0}, uPR:{value:1},
     uGrade:{value:/flat/.test(location.search) ? 0 : 1}, uCurve:{value:0}, uFade:{value:0}, uSplit:{value:0}, uMono:{value:0},
     uExp:{value:0}, uBri:{value:0}, uCon:{value:0}, uSat:{value:0}, uHue:{value:0}, uTemp:{value:0}, uTint:{value:0},
     uCA:{value:0}, uSharp:{value:0}, uTexel:{value:new THREE.Vector2(1e-3, 1e-3)},
@@ -49,18 +49,21 @@ const grain = new ShaderPass({
     uNT:{value:NOISE_TEX}, toneMappingExposure:{value:1.1}},
   vertexShader:'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
   fragmentShader:`#include <tonemapping_pars_fragment>
-    uniform sampler2D tDiffuse, uNT; uniform float uT, uAmt, uVig, uVigIn, uGrade, uSize, uNoise, uPR; varying vec2 vUv;
+    uniform sampler2D tDiffuse, tScene, uNT; uniform float uT, uAmt, uVig, uVigIn, uGrade, uSize, uNoise, uPR; varying vec2 vUv;
     uniform float uCurve, uFade, uSplit, uMono, uExp, uBri, uCon, uSat, uHue, uTemp, uTint, uCA, uSharp, uDuo, uLeak, uLeakHue;
     uniform vec2 uTexel; uniform vec3 uDuoA, uDuoB;
     // the scene arrives in light units: tone map it (AgX) and encode for the screen right here, in the same pass
-    vec4 tx(vec2 uv){ vec4 c = texture2D(tDiffuse, uv); c.rgb = AgXToneMapping(c.rgb); return sRGBTransferOETF(c); }
+    // a device's screen is marked with alpha 2: it skips the tone mapping, so a screenshot keeps its own colors
+    float screenAt(vec2 uv){ return clamp(texture2D(tScene, uv).a - 1., 0., 1.); }
+    vec4 tx(vec2 uv){ vec4 c = texture2D(tDiffuse, uv); c.rgb = mix(AgXToneMapping(c.rgb), clamp(c.rgb, 0., 1.), screenAt(uv));
+      c.a = min(c.a, 1.); return sRGBTransferOETF(c); }
     vec3 hue3(float h){ return clamp(abs(fract(h + vec3(0., 2., 1.) / 3.) * 6. - 3.) - 1., 0., 1.); }
     vec3 hueRot(vec3 c, float a){ const vec3 k = vec3(.57735); float ca = cos(a); return c * ca + cross(k, c) * sin(a) + k * dot(k, c) * (1. - ca); }
     float h(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
     float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
       return mix(mix(h(i), h(i + vec2(1., 0.)), f.x), mix(h(i + vec2(0., 1.)), h(i + 1.), f.x), f.y); }
     void main(){
-      vec4 c = tx(vUv);
+      vec4 c = tx(vUv); float scr = screenAt(vUv);
       // chromatic aberration: red and blue drift apart toward the edges
       if (uCA > 0.) { vec2 d = (vUv - .5) * uCA * .014; c.r = tx(vUv + d).r; c.b = tx(vUv - d).b; }
       // sharpen: push each pixel away from the average of its neighbours
@@ -76,7 +79,7 @@ const grain = new ShaderPass({
       vec3 g = mix(vec3(l), c.rgb, 1.16 + .45 * (1. - sat));
       g = clamp(g, 0., 1.);
       g = mix(g, g * g * (3. - 2. * g), .22);
-      c.rgb = mix(c.rgb, g, uGrade);
+      c.rgb = mix(c.rgb, g, uGrade * 1.4 * (1. - scr));   // 1.4: the strength the looks were tuned at
       // look: extra curve, split toning (warm highlights / cool shadows, or the reverse), black and white
       c.rgb = clamp(c.rgb, 0., 1.);
       c.rgb = mix(c.rgb, c.rgb * c.rgb * (3. - 2. * c.rgb), uCurve);
@@ -109,10 +112,12 @@ const grain = new ShaderPass({
       float L = clamp(dot(c.rgb, vec3(.2126, .7152, .0722)), 0., 1.);
       // noise: a still, coarser mottle, like printed paper
       float nz = texture2D(uNT, px / 870.4).g * .55 + texture2D(uNT, (px / 1.4 + 5.) / 256.).r * .45 - .5;
-      c.rgb += (gr * uAmt * (.3 + 2.8 * L * (1. - L)) + nz * uNoise * (.35 + .9 * L)) * c.a;
+      c.rgb += (gr * uAmt * (.3 + 2.8 * L * (1. - L)) + nz * uNoise * (.35 + .9 * L)) * c.a * (1. - .65 * scr);   // lighter on a screen, so small text stays clean
+      c.rgb += (n1.g - .5) / 255. * c.a;                                       // breaks up banding in soft gradients
       gl_FragColor = c;
     }`});
 grain.material.toneMapped = false;   // it does its own
+grain.uniforms.tScene.value = scenePass.msaa.texture;   // set here: a ShaderPass copies the uniforms it's given
 composer.addPass(grain);
 
 export {bloom, composer, grain, setSamples};

@@ -11,6 +11,7 @@ import {BURST, transition} from '../core/transition.js';
 import {bloom} from '../core/post.js';
 import {fromHash, show} from '../core/library-ui.js';
 import {MATERIALS} from '../materials/library.js';
+import {scaleReflections} from '../materials/solid.js';
 import {warmUp} from '../core/loop.js';
 import {onSeg, showSeg} from '../core/rows.js';
 
@@ -69,9 +70,12 @@ function panel(w, h, r){
 
 // fixed parts: screen glass, camera glass, keys
 const screenTex = new THREE.CanvasTexture(document.createElement('canvas'));
-screenTex.colorSpace = THREE.SRGBColorSpace; screenTex.anisotropy = 8;
+screenTex.colorSpace = THREE.SRGBColorSpace; screenTex.anisotropy = 16;
 const screenMat = new THREE.MeshPhysicalMaterial({color:0x000000, emissive:0xffffff, emissiveMap:screenTex, emissiveIntensity:1,
-  roughness:.05, metalness:0, clearcoat:1, clearcoatRoughness:.02, envMapIntensity:.8});
+  roughness:.05, metalness:0, clearcoat:1, clearcoatRoughness:.02});
+// alpha 2 marks the screen's pixels for the final pass, which then leaves their colors alone (see post.js)
+// (reflections are turned down: a real screen outshines them, and they would grey out its blacks)
+screenMat.onBeforeCompile = sh => { sh.fragmentShader = scaleReflections(sh.fragmentShader, '.35').replace('#include <opaque_fragment>', '#include <opaque_fragment>\n  gl_FragColor.a = 2.;'); };
 // a camera lens seen from outside: black glass with a blue-violet coating and a bright inner ring
 const lensTex = (() => { const N = 512, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), m = N / 2;
   const r = g.createRadialGradient(m, m, 0, m, m, m);
@@ -88,6 +92,7 @@ const polish = new THREE.MeshPhysicalMaterial({color:0xd4d6db, metalness:1, roug
 const lensMat = new THREE.MeshPhysicalMaterial({color:0xffffff, map:lensTex, roughness:.08, metalness:.1, clearcoat:1, clearcoatRoughness:.01,
   iridescence:.5, iridescenceIOR:1.7, iridescenceThicknessRange:[250, 550]});
 const darkMat = new THREE.MeshPhysicalMaterial({color:0x08080a, roughness:.5, metalness:0, clearcoat:.25, clearcoatRoughness:.4});
+const backMat = new THREE.MeshPhysicalMaterial({color:0x2a2c31, roughness:.45, metalness:.6});
 const glassDark = new THREE.MeshPhysicalMaterial({color:0x0d0e12, roughness:.12, metalness:.2, clearcoat:1, clearcoatRoughness:.03});
 const flashMat = new THREE.MeshPhysicalMaterial({color:0xe9e2cf, roughness:.35, metalness:0, clearcoat:1, clearcoatRoughness:.05});
 const grilleMat = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d');
@@ -203,7 +208,7 @@ function wallpaper(g, w, h, R){
   const base = g.createLinearGradient(0, 0, w * .3, h);
   base.addColorStop(0, `hsl(${pal[0]} 70% 14%)`); base.addColorStop(1, `hsl(${pal[3]} 75% 22%)`);
   g.fillStyle = base; g.fillRect(0, 0, w, h);
-  g.save(); g.filter = `blur(${Math.round(Math.max(w, h) * .05)}px)`;
+  g.save(); g.filter = `blur(${Math.round(Math.max(w, h) * .05)}px) saturate(2) brightness(1.25)`;
   for (let i = 0; i < 7; i++) {
     const x = R() * w, y = (.25 + R() * .85) * h, r = (.3 + R() * .4) * Math.max(w, h);
     const gr = g.createRadialGradient(x, y, 0, x, y, r);
@@ -236,10 +241,11 @@ let landscape = false;
 const turned = () => landscape && device.turns;
 function drawScreen(){
   wake();
-  const S = device.screen, px = 1800 / Math.max(S.w, S.h), W = Math.round(S.w * px), H = Math.round(S.h * px);
+  const S = device.screen, px = 2800 / Math.max(S.w, S.h), W = Math.round(S.w * px), H = Math.round(S.h * px);
   const c = screenTex.image;
   if (c.width !== W || c.height !== H) { c.width = W; c.height = H; screenTex.dispose(); }   // new size: upload a fresh texture
-  const g = c.getContext('2d'), b = S.bezel * px, rr = Math.max(S.r * px - b * .6, 6);
+  const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+  const b = S.bezel * px, rr = Math.max(S.r * px - b * .6, 6);
   g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
   g.save();
   const rot = turned(), LW = rot ? H : W, LH = rot ? W : H;
@@ -298,7 +304,9 @@ function buildDevice(D){                    // once per device; switching back r
   bodies = []; D.screenParent = null;
   const g = new THREE.Group(), d = D.build(g);
   const S = D.screen, scr = part(panel(S.w, S.h, S.r), screenMat, 0, 0, d / 2 + .0015);
-  (D.screenParent || g).add(scr);
+  // the back of the display: what you see inside a see-through body
+  const back = part(panel(S.w - .06, S.h - .06, S.r), backMat, 0, 0, d / 2 - .012); back.rotation.y = Math.PI;
+  (D.screenParent || g).add(scr, back);
   D.group = g; D.bodies = bodies;
 }
 function setDevice(D){
