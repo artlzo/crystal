@@ -9,8 +9,8 @@ const card = (code, el, light) => h('figure', {key:code, className:light ? 'ligh
 createRoot(document.getElementById('root')).render([
   card('<Crystal shape="shard" material="glass" settings={{IOR:1.3}} spin />',
     h(Crystal, {shape:'shard', material:'glass', settings:{IOR:1.3}, spin:true, style:box})),
-  card('<Crystal shape="octahedron" material="gold" yaw={-0.4} />',
-    h(Crystal, {shape:'octahedron', material:'gold', yaw:-.4, style:box}), true),
+  card('<Crystal shape="octahedron" material="gold" yaw={-0.4} glow={false} />',
+    h(Crystal, {shape:'octahedron', material:'gold', yaw:-.4, glow:false, style:box}), true),
   card('<Crystal shape="sphere" material="plastic" settings={{Color:"#2f6bff", Translucency:0.8}} />',
     h(Crystal, {shape:'sphere', material:'plastic', settings:{Color:'#2f6bff', Translucency:.8}, style:box})),
   card('<CrystalStill shape="classic" material="holographic" angle="right" />',

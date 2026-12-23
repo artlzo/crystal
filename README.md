@@ -28,7 +28,7 @@ import {Crystal} from 'crystal/Crystal';
 
 - `shape`, `material`: names as in the library, in lower case (`faceted-sphere`, `carbon-fiber`). Your own letters aren't available yet.
 - `settings`: the material's sliders, by the label you see in the app.
-- `yaw`, `pitch` (radians), `spin` (true, or turns a minute), `drag`, `zoom`, `light`, `seed`, `onReady`. Defaults are at the top of `create-crystal.js`.
+- `yaw`, `pitch` (radians), `spin` (true, or turns a minute), `drag`, `zoom`, `glow` (light spilling around it: for dark backgrounds), `light`, `seed`, `onReady`. Defaults are at the top of `create-crystal.js`.
 - Without React: `createCrystal(element, props)` from `crystal/create-crystal`, with `update`, `snapshot` and `dispose`.
 - `CrystalStill` is the same crystal as a picture, for places that can't run 3D. `npm run stills` draws its pictures into `public/stills/`.
 

@@ -47,24 +47,28 @@ function createPost(renderer, scene, camera){
       uExp:{value:0}, uBri:{value:0}, uCon:{value:0}, uSat:{value:0}, uHue:{value:0}, uTemp:{value:0}, uTint:{value:0},
       uCA:{value:0}, uSharp:{value:0}, uTexel:{value:new THREE.Vector2(1e-3, 1e-3)},
       uDuo:{value:0}, uDuoA:{value:new THREE.Vector3()}, uDuoB:{value:new THREE.Vector3(1, 1, 1)}, uLeak:{value:0}, uLeakHue:{value:.06},
-      uNT:{value:noiseTexture()}, toneMappingExposure:{value:1.1}},
+      uCut:{value:0}, uNT:{value:noiseTexture()}, toneMappingExposure:{value:1.1}},
     vertexShader:'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader:`#include <tonemapping_pars_fragment>
       uniform sampler2D tDiffuse, tScene, uNT; uniform float uT, uAmt, uVig, uVigIn, uGrade, uSize, uNoise, uPR; varying vec2 vUv;
       uniform float uCurve, uFade, uSplit, uMono, uExp, uBri, uCon, uSat, uHue, uTemp, uTint, uCA, uSharp, uDuo, uLeak, uLeakHue;
-      uniform vec2 uTexel; uniform vec3 uDuoA, uDuoB;
+      uniform vec2 uTexel; uniform vec3 uDuoA, uDuoB; uniform float uCut;
       // the scene arrives in light units: tone map it (AgX) and encode for the screen right here, in the same pass
       // a device's screen is marked with alpha 2: it skips the tone mapping, so a screenshot keeps its own colors
       float screenAt(vec2 uv){ return clamp(texture2D(tScene, uv).a - 1., 0., 1.); }
       vec4 tx(vec2 uv){ vec4 c = texture2D(tDiffuse, uv); c.rgb = mix(AgXToneMapping(c.rgb), clamp(c.rgb, 0., 1.), screenAt(uv));
         c.a = min(c.a, 1.); return sRGBTransferOETF(c); }
+      // cut out (uCut): no background, for a crystal that floats on someone's page. Edge pixels are part crystal, part
+      // nothing, so the crystal's own color is worked out first and the edge thinned after; otherwise bright edges go jagged.
+      vec3 cutGlow(){ return max(texture2D(tDiffuse, vUv).rgb - texture2D(tScene, vUv).rgb, 0.); }
+      vec4 cutBody(){ vec4 s = texture2D(tScene, vUv); return sRGBTransferOETF(vec4(AgXToneMapping(s.rgb / max(s.a, .001) + cutGlow()), 1.)); }
       vec3 hue3(float h){ return clamp(abs(fract(h + vec3(0., 2., 1.) / 3.) * 6. - 3.) - 1., 0., 1.); }
       vec3 hueRot(vec3 c, float a){ const vec3 k = vec3(.57735); float ca = cos(a); return c * ca + cross(k, c) * sin(a) + k * dot(k, c) * (1. - ca); }
       float h(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
       float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
         return mix(mix(h(i), h(i + vec2(1., 0.)), f.x), mix(h(i + vec2(0., 1.)), h(i + 1.), f.x), f.y); }
       void main(){
-        vec4 c = tx(vUv); float scr = screenAt(vUv);
+        vec4 c = uCut > 0. ? cutBody() : tx(vUv); float scr = screenAt(vUv);
         // chromatic aberration: red and blue drift apart toward the edges
         if (uCA > 0.) { vec2 d = (vUv - .5) * uCA * .014; c.r = tx(vUv + d).r; c.b = tx(vUv - d).b; }
         // sharpen: push each pixel away from the average of its neighbours
@@ -116,6 +120,13 @@ function createPost(renderer, scene, camera){
         c.rgb += (gr * uAmt * (.3 + 2.8 * L * (1. - L)) + nz * uNoise * (.35 + .9 * L)) * c.a * (1. - .65 * scr);   // lighter on a screen, so small text stays clean
         c.rgb += (n1.g - .5) / 255. * c.a;                                       // breaks up banding in soft gradients
         gl_FragColor = c;
+        if (uCut > 0.) {                                                         // the glow spills onto the page as light, fading before the box ends
+          float a = clamp(texture2D(tScene, vUv).a, 0., 1.);
+          vec3 g = sRGBTransferOETF(vec4(max(AgXToneMapping(cutGlow()) - AgXToneMapping(vec3(0.)), 0.), 1.)).rgb;
+          float b = 1. - smoothstep(.65, 1., length(vUv * 2. - 1.)); g = mix(g, g * g * (3. - 2. * g), .3) * b;
+          float m = max(g.r, max(g.g, g.b)); g *= smoothstep(0., .3, m);          // no faint haze reaching far out
+          gl_FragColor = vec4(c.rgb * a + g * (1. - a), a + (uCut > 1. ? m * smoothstep(0., .3, m) * (1. - a) : 0.));   // on a page it adds light (1); a picture file can only cover (2)
+        }
       }`});
   grain.material.toneMapped = false;   // it does its own
   grain.uniforms.tScene.value = scenePass.msaa.texture;   // set here: a ShaderPass copies the uniforms it's given
