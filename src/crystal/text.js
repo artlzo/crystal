@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import {ConvexGeometry} from 'three/addons/geometries/ConvexGeometry.js';
 import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
 import {later, state} from '../core/state.js';
 import {$, wake} from '../core/util.js';
@@ -8,7 +7,8 @@ import {setPlanes} from '../materials/glass.js';
 import {MATERIALS} from '../materials/library.js';
 import {lightFamily} from '../core/lighting.js';
 import {onSlider, showSlider, sliderRow} from '../core/rows.js';
-import {SHAPES, V, orbData, seeded, sphereData} from './shapes.js';
+import {SHAPES} from './shapes.js';
+import {cutData, shapeScale} from './build.js';
 
 // ---------- your own letters: drawn flat with a real font, traced into outlines, then pushed into 3D
 const TEXT_FONTS = [
@@ -132,37 +132,11 @@ function textData(){
   const box = new THREE.Vector4(ppu / W, (cx + .5) / W, ppu / H, (H - 1 - cy + .5) / H);
   return {geo, planes:[], round:{kind:3, r:1, tilt:0}, sdf:{tex, box, z:new THREE.Vector2(D / 2, r)}};
 }
-// the faces of a convex mesh as planes (normal, distance), merging triangles that share a face
-function planesOf(geo){
-  const pos = geo.attributes.position, a = V(0, 0, 0), b = V(0, 0, 0), c = V(0, 0, 0), out = [];
-  for (let i = 0; i < pos.count; i += 3) {
-    a.fromBufferAttribute(pos, i); b.fromBufferAttribute(pos, i + 1); c.fromBufferAttribute(pos, i + 2);
-    const n = b.clone().sub(a).cross(c.clone().sub(a));
-    if (n.length() < 1e-6) continue;
-    n.normalize();
-    const d = n.dot(a);
-    if (!out.some(q => q[0] * n.x + q[1] * n.y + q[2] * n.z > .9995 && Math.abs(q[3] - d) < .01)) out.push([n.x, n.y, n.z, d]);
-  }
-  return out;
-}
-function centered(geo, planes){
-  geo.computeBoundingBox();
-  const c = geo.boundingBox.getCenter(V(0, 0, 0));
-  geo.translate(-c.x, -c.y, -c.z);
-  const g = later.facetUVs(geo); g.computeBoundingBox();
-  return {geo:g, planes:planes.map(([x, y, z, d]) => [x, y, z, d - (x * c.x + y * c.y + z * c.z)])};
-}
 function buildShape(S){
   if (S.text) { const old = S.data; S.data = textData(); if (old) setTimeout(() => { old.geo.dispose(); old.sdf.tex.dispose(); }, 2000); return S.data; }
-  if (S.round) S.data = S.round === 1 ? sphereData() : orbData(seeded(4242));
-  else if (S.random && S.ready) { S.data = S.ready; S.ready = null; setTimeout(prepShapes, 400); }
-  else if (S.pts) S.data = hullData(S);
+  if (S.random && S.ready) { S.data = S.ready; S.ready = null; setTimeout(prepShapes, 400); }
+  else if (S.round || S.pts) S.data = cutData(S);
   return S.data;
-}
-function hullData(S){
-  const pts = S.pts(seeded(S.random ? Math.random() * 1e9 | 0 : 1009 + SHAPES.indexOf(S) * 7919));
-  const geo = new ConvexGeometry(pts);
-  return centered(geo, planesOf(geo));
 }
 // measure every cut for morphing in quiet moments (and have the next random one ready), so a morph never stutters
 async function prepShapes(){
@@ -170,15 +144,10 @@ async function prepShapes(){
   for (const S of SHAPES) {
     if (S.text) continue;
     await idle();
-    if (S.random) { if (!S.ready) { S.ready = hullData(S); await later.profileIdle(S.ready, idle); } continue; }
+    if (S.random) { if (!S.ready) { S.ready = cutData(S); await later.profileIdle(S.ready, idle); } continue; }
     if (!S.data) buildShape(S);
     await later.profileIdle(S.data, idle);
   }
-}
-// how big a shape is drawn, so every cut fills about the same space
-function shapeScale(S, d){
-  const s = d.geo.boundingBox.getSize(V(0, 0, 0));
-  return S.text ? Math.min(5.2 / s.x, 2.6 / s.y) : S.round ? 2.9 / s.y : 3.4 / Math.max(s.y, Math.max(s.x, s.z) * 1.35);
 }
 function setShape(S, ready){
   state.shape = S;
@@ -230,4 +199,4 @@ for (const c of TCTL) {
   setTextOpt(c.k, TEXT[c.k], true);
 }
 
-export {TEXT, TEXT_FONTS, buildShape, centered, fontCss, prepShapes, setShape, shapeScale};
+export {TEXT, TEXT_FONTS, buildShape, fontCss, prepShapes, setShape};

@@ -1,6 +1,5 @@
 import * as THREE from 'three';
-import {state} from '../core/state.js';
-import {BGU, LIGHTU, MAXP, MORPHU, TEXTU} from '../core/uniforms.js';
+import {APP_RIG, MAXP} from '../core/uniforms.js';
 import {NOISE_GLSL} from './noise.js';
 
 // ---------- glass engine: traces light entering the crystal, bouncing between its
@@ -262,7 +261,8 @@ void main(){
   gl_FragColor = vec4(col, 1.);
 }`;
 
-function glassMaterial(o){
+function glassMaterial(o, rig = APP_RIG){
+  const {BGU, LIGHTU, MORPHU, TEXTU} = rig;
   const planes = Array.from({length:MAXP}, () => new THREE.Vector4());
   const m = new THREE.ShaderMaterial({
     vertexShader:GLASS_VERT, fragmentShader:GLASS_FRAG,
@@ -273,14 +273,14 @@ function glassMaterial(o){
       uHaze:{value:o.haze}, uRainbow:{value:o.rainbow}, uSmudge:{value:o.smudge ?? 0.04},
       uRibbon:{value:o.ribbon ?? 0}, uAbs:{value:new THREE.Vector3()}, ...TEXTU, ...MORPHU, uBg:BGU.uBg, uRes:BGU.uRes, uBgTex:BGU.uBgTex, ...LIGHTU,
     }});
-  setPlanes(m.uniforms);
+  setPlanes(m.uniforms, rig.shape);
   return m;
 }
-function setPlanes(u){
-  u.uPlanes.value.forEach((v, i) => v.set(...(state.activePlanes[i] || [0, 1, 0, 0])));
-  u.uCount.value = Math.min(state.activePlanes.length, MAXP);
-  u.uShape.value = state.activeRound.kind; u.uR.value = state.activeRound.r; u.uTilt.value = state.activeRound.tilt;
-  if (u.uSpan) u.uSpan.value.set(state.activeSpan[0], state.activeSpan[1]);
+function setPlanes(u, shape = APP_RIG.shape){
+  u.uPlanes.value.forEach((v, i) => v.set(...(shape.activePlanes[i] || [0, 1, 0, 0])));
+  u.uCount.value = Math.min(shape.activePlanes.length, MAXP);
+  u.uShape.value = shape.activeRound.kind; u.uR.value = shape.activeRound.r; u.uTilt.value = shape.activeRound.tilt;
+  if (u.uSpan) u.uSpan.value.set(shape.activeSpan[0], shape.activeSpan[1]);
 }
 
 export {GLASS_FRAG, glassMaterial, setPlanes};

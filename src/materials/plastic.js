@@ -45,13 +45,15 @@ void main(){
   col = min(max(col, vec3(0.)), vec3(64.));
   gl_FragColor = vec4(col, 1.);
 }`;
-function clearPlastic(hex){
-  const m = glassMaterial({ior:1.49, split:0, rough:0, sheen:0, haze:0, rainbow:0});
+function clearPlastic(hex, rig){
+  const m = glassMaterial({ior:1.49, split:0, rough:0, sheen:0, haze:0, rainbow:0}, rig);
   m.fragmentShader = PLASTIC_FRAG;
   Object.assign(m.uniforms, {uTint:{value:new THREE.Color(hex)}, uClear:{value:0}, uFrost:{value:.15},
     uMatte:{value:.14}, uCoat:{value:1}, uVelvet:{value:0}});
   return m;
 }
+// the version to show: see-through once Translucency is above 0. Materials without a twin are always themselves
+const showing = m => m.userData.twin && clearOf(m).uniforms.uClear.value > 0 ? clearOf(m) : m.userData.twin ? solidOf(m) : m;
 // plastic's controls drive both versions; Translucency above 0 shows the see-through one
 const solidOf = m => m.isMeshPhysicalMaterial ? m : m.userData.twin, clearOf = m => m.isMeshPhysicalMaterial ? m.userData.twin : m;
 const both = (id, label, min, max, step, key, uni) => ({id, label, min, max, step,
@@ -61,8 +63,8 @@ const PLASTIC_CONTROLS = [
    set:(m, h) => { solidOf(m).userData.hex = h; solidOf(m).color.set(h); clearOf(m).uniforms.uTint.value.set(h); }},
   {id:'uClear', label:'Translucency', min:0, max:1, step:.01, get:m => clearOf(m).uniforms.uClear.value,
    set:(m, v) => { clearOf(m).uniforms.uClear.value = v;
-     const want = v > 0 ? clearOf(m) : solidOf(m);
-     if ((state.current.mat === solidOf(m) || state.current.mat === clearOf(m)) && state.current.mat !== want) { state.current.mat = want; page.paint(want); }
+     const want = showing(m);
+     if ((state.current?.mat === solidOf(m) || state.current?.mat === clearOf(m)) && state.current.mat !== want) { state.current.mat = want; page.paint(want); }
      wake(); }},
   {id:'uFrost', label:'Frost', min:0, max:1, step:.01, get:m => clearOf(m).uniforms.uFrost.value, set:(m, v) => clearOf(m).uniforms.uFrost.value = v},
   {id:'roughness', label:'Matte', min:0, max:1, step:.01, get:m => solidOf(m).roughness,
@@ -72,4 +74,4 @@ const PLASTIC_CONTROLS = [
   both('sheen', 'Soft touch', 0, 1, .01, 'sheen', 'uVelvet'),
 ];
 
-export {PLASTIC_CONTROLS, clearPlastic};
+export {PLASTIC_CONTROLS, clearPlastic, showing};
