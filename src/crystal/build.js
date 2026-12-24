@@ -36,11 +36,21 @@ function planesOf(geo){
   }
   return out;
 }
+// some of the Blender model's sides are bent by a hair, which mirrors show as a seam: light each side as one flat face
+function flatten(geo, planes){
+  const nor = geo.attributes.normal, n = V(0, 0, 0);
+  for (let i = 0; i < nor.count; i++) {
+    n.fromBufferAttribute(nor, i);
+    let best = .99, face = null;
+    for (const p of planes) { const d = n.x * p[0] + n.y * p[1] + n.z * p[2]; if (d > best) { best = d; face = p; } }
+    if (face) nor.setXYZ(i, face[0], face[1], face[2]);
+  }
+}
 function centered(geo, planes){
   geo.computeBoundingBox();
   const c = geo.boundingBox.getCenter(V(0, 0, 0));
   geo.translate(-c.x, -c.y, -c.z);
-  const g = facetUVs(geo); g.computeBoundingBox();
+  const g = facetUVs(geo); flatten(g, planes); g.computeBoundingBox();
   return {geo:g, planes:planes.map(([x, y, z, d]) => [x, y, z, d - (x * c.x + y * c.y + z * c.z)])};
 }
 // any cut that is made here (not Classic, not letters). seed: which random crystal; left out, a new one every time
