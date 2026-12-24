@@ -95,6 +95,7 @@ const PITCH = .7;
 //   round()      0 to 1: lit as a crystal, or as a round shape, whose lights turn with it
 //   shadow()     [box, matrix]: where it is, for its shadow on the background
 //   caustic()    1 if it focuses light
+//   cap()        the brightest a pixel counts as for the glow
 //   wide()       how wide it is, in scene units
 //   dispose()
 function createViewer(host, P, {kind, cameraY = .2, threshold = .85, ...obj}){
@@ -163,7 +164,7 @@ function createViewer(host, P, {kind, cameraY = .2, threshold = .85, ...obj}){
       u.uToView.value.setFromMatrix4(inv.multiplyMatrices(camera.matrixWorldInverse, mesh.matrixWorld));
       u.uTime.value = time;
     }
-    post.grain.uniforms.uT.value = time;
+    post.grain.uniforms.uT.value = time; post.cap.value = obj.cap?.() ?? 64;
     if (B) {
       drop.shade(...obj.shadow(), camera);
       drop.BGP.uCaustic.value = obj.caustic?.() || 0; drop.BGP.uTime.value = time;

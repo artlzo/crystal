@@ -63,6 +63,7 @@ function createCrystal(host, first = {}){
     round:() => M ? M.roundA + (M.roundB - M.roundA) * M.k : shape?.round ? 1 : 0,
     shadow:() => [mesh.geometry.boundingBox, mesh.matrixWorld],
     caustic:() => mesh.material.uniforms ? 1 : 0,
+    cap:() => shape?.text ? 1.6 : 64,
     wide:() => shape?.text ? (data.geo.boundingBox.max.x - data.geo.boundingBox.min.x) * shapeScale(shape, data) : 0,
     dispose(){ clearTimeout(timer); finish.drop(); mesh.geometry.dispose(); data?.sdf?.tex.dispose(); rig.MORPHU.uMorphPl.value?.dispose(); },
   });
