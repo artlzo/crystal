@@ -3,8 +3,9 @@
 import {createElement} from 'react';
 
 export const STILLS = {
-  shape:['classic', 'shard', 'faceted-sphere'],
-  material:['glass', 'holographic', 'chrome', 'gold'],
+  shape:['classic', 'shard', 'stubby', 'spindle', 'octahedron', 'broken', 'raw', 'sphere', 'faceted-sphere'],
+  material:['chrome', 'brushed-metal', 'titanium', 'obsidian', 'glass', 'frosted-glass', 'acrylic', 'iridescent', 'pearlescent', 'ceramic', 'concrete', 'stone',
+    'fabric', 'carbon-fiber', 'holographic', 'gold', 'wood', 'marble', 'leather', 'rubble', 'oil', 'plastic', 'soap'],
   angle:{left:-.35, front:0, right:.35},          // yaw, in radians
 };
 // glow: light spilling around the crystal, for dark backgrounds; turn it off on light ones
