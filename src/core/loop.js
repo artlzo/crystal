@@ -3,7 +3,7 @@ import {$, awakeUntil, now, wake} from './util.js';
 import {BGU} from './uniforms.js';
 import {MATERIALS} from '../materials/library.js';
 import {MAX_PR, MIN_PR, camera, renderer, scene, stage} from './renderer.js';
-import {BGP, paintBackdrop, sizeBackdrop} from './backdrop.js';
+import {BGP, paintBackdrop, shade, sizeBackdrop} from './backdrop.js';
 import {bloom, composer, grain, setSamples} from './post.js';
 import {refine} from './still.js';
 import {calm, dissolve, dissolveS, dissolveStart, motion, paintAll, pendingSwitch, sizeSnap, snapTex, startPendingSwitch} from './transition.js';
@@ -140,15 +140,7 @@ function drawFrame(time, dt){
     gu.uTime.value = time;
   }
   if (state.backdrop.id && state.mesh) {
-    // where the crystal is on screen, for its shadow
-    const [bb, bm] = page.shadowBox(); let x0 = 1, x1 = 0, y0 = 1, y1 = 0;
-    for (let k = 0; k < 8; k++) {
-      corner.set(k & 1 ? bb.max.x : bb.min.x, k & 2 ? bb.max.y : bb.min.y, k & 4 ? bb.max.z : bb.min.z)
-        .applyMatrix4(bm).project(camera);
-      const sx = corner.x * .5 + .5, sy = corner.y * .5 + .5;
-      x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
-    }
-    BGP.uObj.value.set((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2 * .62, (y1 - y0) / 2 * .8);
+    shade(...page.shadowBox(), camera);
     BGP.uCaustic.value = page.caustic(u);
     BGP.uTime.value = time;
     if (++frame % (state.output ? 1 : state.backdrop.every || 1) === 0) paintBackdrop();
