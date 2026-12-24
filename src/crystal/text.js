@@ -67,6 +67,25 @@ function traceOutlines(A, W, H){
   }
   return loops;
 }
+// the exact distance to the outlines (negative inside), for pixels within `reach` of one. The transform above is off by a
+// fraction of a pixel in steps, which glass shows as stripes along slanted sides
+function distNear(loops, W, H, reach){
+  const D = new Float32Array(W * H).fill(1e10), rows = Array.from({length:H}, () => []);
+  for (const l of loops) for (let i = 0; i < l.length; i++) {
+    const [ax, ay] = l[i], [bx, by] = l[(i + 1) % l.length], dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1e-9;
+    const x0 = Math.max(0, Math.floor(Math.min(ax, bx) - reach)), x1 = Math.min(W - 1, Math.ceil(Math.max(ax, bx) + reach));
+    const y0 = Math.max(0, Math.floor(Math.min(ay, by) - reach)), y1 = Math.min(H - 1, Math.ceil(Math.max(ay, by) + reach));
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L)), ex = ax + t * dx - x, ey = ay + t * dy - y, d = ex * ex + ey * ey;
+      if (d < D[y * W + x]) D[y * W + x] = d;
+    }
+    for (let y = Math.ceil(Math.min(ay, by)); y < Math.max(ay, by); y++) rows[y].push(ax + (y - ay) / dy * dx);   // where each row crosses the outline
+  }
+  for (let y = 0; y < H; y++) { const r = rows[y].sort((a, b) => a - b); let k = 0;
+    for (let x = 0; x < W; x++) { while (k < r.length && r[k] <= x) k++;
+      const i = y * W + x; D[i] = D[i] > reach * reach ? 1e10 : Math.sqrt(D[i]) * (k % 2 ? -1 : 1); } }
+  return D;
+}
 function simplify(pts, eps){                     // Ramer–Douglas–Peucker on a closed loop
   const n = pts.length, keep = new Uint8Array(n); keep[0] = 1;
   let far = 0, fd = -1; for (let i = 1; i < n; i++) { const d = (pts[i][0] - pts[0][0]) ** 2 + (pts[i][1] - pts[0][1]) ** 2; if (d > fd) { fd = d; far = i; } }
@@ -97,8 +116,13 @@ function textData(){
   g.font = fontCss(TEXT.font, S); try { g.letterSpacing = TEXT.track * S + 'px'; } catch {}
   g.fillStyle = '#fff'; g.fillText(str, pad + m.actualBoundingBoxLeft, pad + m.actualBoundingBoxAscent);
   const px = g.getImageData(0, 0, W, H).data, A = new Float32Array(W * H);
+  for (let i = 0; i < W * H; i++) A[i] = px[i * 4 + 3] / 255;
+  return inkData(A, W, H, ppu, TEXT);
+}
+// any flat drawing made solid. A: how much ink is on each pixel, 0 to 1, rows from the top; ppu: pixels to a scene unit
+function inkData(A, W, H, ppu, {depth:D, bevel:r}){
   let x0 = W, x1 = 0, y0 = H, y1 = 0;
-  for (let i = 0; i < W * H; i++) { const a = A[i] = px[i * 4 + 3] / 255; if (a > .5) { const x = i % W, y = (i / W) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+  for (let i = 0; i < W * H; i++) { if (A[i] > .5) { const x = i % W, y = (i / W) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
   // outlines → flat shapes with holes → solid letters with rounded edges
   const loops = traceOutlines(A, W, H).map(l => simplify(l, .3)).filter(l => l.length > 2 && Math.abs(area(l)) > 4);
@@ -111,7 +135,6 @@ function textData(){
   }
   const toV = l => l.map(([x, y]) => new THREE.Vector2((x - cx) / ppu, -(y - cy) / ppu));
   const shapes = outers.map(o => { const sh = new THREE.Shape(toV(o.l)); sh.holes = o.holes.map(h => new THREE.Path(toV(h))); return sh; });
-  const D = TEXT.depth, r = TEXT.bevel;
   let geo = new THREE.ExtrudeGeometry(shapes, {depth:D, steps:1, curveSegments:1, bevelEnabled:r > 0, bevelThickness:r, bevelSize:r, bevelSegments:5});
   geo.translate(0, 0, -D / 2);
   geo = toCreasedNormals(geo, .7);
@@ -122,9 +145,10 @@ function textData(){
   for (let i = 0; i < W * H; i++) { const a = A[i];
     outer[i] = a === 1 ? 0 : a === 0 ? 1e20 : Math.max(0, .5 - a) ** 2; inner[i] = a === 1 ? 1e20 : a === 0 ? 0 : Math.max(0, a - .5) ** 2; }
   edt(outer, W, H); edt(inner, W, H);
+  const near = distNear([...outers.map(o => o.l), ...outers.flatMap(o => o.holes)], W, H, Math.ceil(.14 * ppu) + 4);   // as far out as the roundest edge
   const half = new Uint16Array(W * H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {          // rows flipped: the texture's first row is the bottom
-    const i = y * W + x; half[(H - 1 - y) * W + x] = THREE.DataUtils.toHalfFloat((Math.sqrt(outer[i]) - Math.sqrt(inner[i])) / ppu);
+    const i = y * W + x; half[(H - 1 - y) * W + x] = THREE.DataUtils.toHalfFloat((near[i] < 1e9 ? near[i] : Math.sqrt(outer[i]) - Math.sqrt(inner[i])) / ppu);
   }
   const tex = new THREE.DataTexture(half, W, H, THREE.RedFormat, THREE.HalfFloatType);
   tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.needsUpdate = true;
@@ -133,7 +157,7 @@ function textData(){
   return {geo, planes:[], round:{kind:3, r:1, tilt:0}, sdf:{tex, box, z:new THREE.Vector2(D / 2, r)}};
 }
 function buildShape(S){
-  if (S.text) { const old = S.data; S.data = textData(); if (old) setTimeout(() => { old.geo.dispose(); old.sdf.tex.dispose(); }, 2000); return S.data; }
+  if (S.text) { const old = S.data; S.data = S.svg ? later.svgData() : textData(); if (old) setTimeout(() => { old.geo.dispose(); old.sdf.tex.dispose(); }, 2000); return S.data; }
   if (S.random && S.ready) { S.data = S.ready; S.ready = null; setTimeout(prepShapes, 400); }
   else if (S.round || S.pts) S.data = cutData(S);
   return S.data;
@@ -154,7 +178,7 @@ function setShape(S, ready){
   const d = ready || ((!S.data || S.random || S.dirty) ? buildShape(S) : S.data);
   S.dirty = false;
   if (d.sdf) { TEXTU.uSdf.value = d.sdf.tex; TEXTU.uSdfBox.value.copy(d.sdf.box); TEXTU.uSdfZ.value.copy(d.sdf.z); }
-  $('textrows').style.display = S.text ? 'contents' : 'none';
+  $('textrows').style.display = S.text && !S.svg ? 'contents' : 'none'; $('svgrows').style.display = S.svg ? 'contents' : 'none';
   state.mesh.geometry = d.geo;
   state.activePlanes = d.planes;
   state.activeRound = d.round || {kind:0, r:1, tilt:0};
@@ -167,7 +191,7 @@ function setShape(S, ready){
 $('shapes').innerHTML = SHAPES.map((x, i) => `<option value="${i}">${x.name}</option>`).join('');
 $('shapes').addEventListener('change', e => later.changeShape(SHAPES[+e.target.value]));
 $('reroll').addEventListener('click', () => later.changeShape(SHAPES.find(x => x.random)));
-const TEXT_SHAPE = SHAPES.find(x => x.text);
+const TEXT_SHAPE = SHAPES.find(x => x.text && !x.svg);
 let textTimer;
 function retext(now){                     // rebuild the letters once the font is in and typing pauses
   clearTimeout(textTimer); saveText();
@@ -199,4 +223,4 @@ for (const c of TCTL) {
   setTextOpt(c.k, TEXT[c.k], true);
 }
 
-export {TEXT, TEXT_FONTS, buildShape, fontCss, prepShapes, setShape};
+export {EM, TEXT, TEXT_FONTS, buildShape, fontCss, inkData, prepShapes, setShape};

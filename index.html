@@ -54,6 +54,12 @@
           <div class="aa-row"><span class="aa-label">Font</span><div class="aa-select"><select id="font" aria-label="Font"></select></div></div>
           <div id="textsliders" style="display:contents"></div>
         </div>
+        <div id="svgrows" style="display:none">
+          <div class="aa-row" title="Which colors in the drawing become solid. The rest is cut away."><span class="aa-label">Solid parts</span><div class="aa-select"><select id="svgkeep" aria-label="Solid parts"><option value="all">Everything</option><option value="dark">Dark colors</option><option value="light">Light colors</option></select></div></div>
+          <div id="svgsliders" style="display:contents"></div>
+        </div>
+        <button class="aa-btn" id="svgimport" title="Or drop an SVG on the page, or paste one">Import SVG</button>
+        <input type="file" id="svgfile" accept=".svg,image/svg+xml" hidden>
         <button class="aa-btn" id="reroll">New random shape</button>
       </div>
     </details>
@@ -73,6 +79,7 @@
 <!-- include pane-fx.html -->
 <!-- include pane-export.html -->
 </section>
+<div class="drop"><div class="aa-drop" data-over><i data-icon="image-up" aria-hidden="true"></i><b>Drop to make it a crystal</b></div></div>
 <script type="module" src="/src/crystal/main.js"></script>
 </body>
 </html>
