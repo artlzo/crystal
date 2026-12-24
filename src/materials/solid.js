@@ -353,7 +353,7 @@ function procMaterial(o, kind, set){
   const env0 = m.envMapIntensity;                       // the Reflection slider, relative to the preset
   u.uEnv = {get value(){ return m.envMapIntensity / env0; }};
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, u, {uMorph:MORPHU.uMorph});
+    Object.assign(sh.uniforms, u, {uMorph:(m.userData.morph || MORPHU).uMorph});   // a component sets its own
     // mid-morph, the texture slides from its place on the old shape (uv) to its place on the new one (uvB)
     sh.vertexShader = 'varying vec3 vObjPos;\nattribute vec2 uvB;\nuniform vec4 uMorph;\n' + sh.vertexShader
       .replace('#include <uv_vertex>', 'vec2 uvMid = mix(uv, uvB, uMorph.x);\n#define uv uvMid\n#include <uv_vertex>\n#undef uv')
