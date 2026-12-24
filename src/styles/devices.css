@@ -1,4 +1,0 @@
-/* the devices page: the drop overlay */
-.drop{position:fixed;inset:0;display:grid;place-items:center;background:var(--aa-scrim);
-  pointer-events:none;opacity:0;transition:opacity var(--aa-motion-fast);z-index:5}
-.dragging .drop{opacity:1}
