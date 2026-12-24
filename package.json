@@ -7,8 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview",
-    "stills": "node scripts/render-stills.mjs"
+    "preview": "vite preview"
   },
   "dependencies": {
     "gifenc": "^1.0.3",
@@ -23,8 +22,11 @@
   },
   "exports": {
     "./Crystal": "./src/components/Crystal.js",
-    "./CrystalStill": "./src/components/CrystalStill.js",
-    "./create-crystal": "./src/components/create-crystal.js"
+    "./Device": "./src/components/Device.js",
+    "./Background": "./src/components/Background.js",
+    "./create-crystal": "./src/components/create-crystal.js",
+    "./create-device": "./src/components/create-device.js",
+    "./create-background": "./src/components/create-background.js"
   },
   "peerDependencies": {
     "react": ">=18"

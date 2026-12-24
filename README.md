@@ -19,22 +19,39 @@ npm run build      # a static site in dist/
 
 ## Use a crystal in another project
 
-`src/components/` has the crystal as a component. Several can sit on one page, each with its own settings. `/components.html` shows a few.
+`src/components/` has everything as components. `/components.html` shows them all. Give the live ones a height: they fill their box.
 
 ```jsx
 // npm install github:artlzo/crystal
 import {Crystal} from 'crystal/Crystal';
+import {Device} from 'crystal/Device';
+import {Background} from 'crystal/Background';
 
 <Crystal shape="shard" material="glass" settings={{IOR: 1.3, Tint: '#9cf'}} spin style={{height: 400}} />
+<Crystal text="HELLO" material="gold" letters={{font: 'serif', depth: 0.4}} style={{height: 400}} />
+<Device type="phone" material="titanium" screenshot="/home.png" style={{height: 600}} />
+<Background name="mesh-gradient" color="#ff5c9d" style={{position: 'absolute', inset: 0}} />
 ```
 
-- `shape`, `material`: names as in the library, in lower case (`faceted-sphere`, `carbon-fiber`). Your own letters and SVGs aren't available yet.
-- `settings`: the material's sliders, by the label you see in the app.
-- `yaw`, `pitch` (radians), `spin` (true, or turns a minute), `drag`, `zoom`, `glow` (light spilling around it: for dark backgrounds), `light`, `seed`, `onReady`. Defaults are at the top of `create-crystal.js`.
-- Without React: `createCrystal(element, props)` from `crystal/create-crystal`, with `update`, `snapshot` and `dispose`.
-- `CrystalStill` is the same crystal as a picture, for places that can't run 3D. `npm run stills` draws its pictures into `public/stills/`.
+**Crystal**
+- `shape`, `material`: names as in the library, in lower case (`faceted-sphere`, `carbon-fiber`). A list of shapes takes turns.
+- `text`: your own letters instead of a shape, with `letters={{font, weight, depth, rounding, spacing}}`. `font` is one of the app's (`bold-sans`, `heavy`, `serif`, `script`, `rounded`, `neon-lines`; these load from Google Fonts) or any font your page has loaded.
+- `morph`: on by default, a new `shape` melts out of the old one. `false` switches at once; `{time, hold, bounce, puff}` tunes it.
 
-Each live crystal uses one WebGL canvas, and browsers allow about 16 on a page.
+**Device**
+- `type`: `phone`, `tablet` or `laptop`; `landscape` for the first two.
+- `screenshot`: a picture's address (on another site, that site has to allow it), or an `<img>` or `<canvas>`; `fit` is `cover` or `contain`. Without one, a wallpaper (`seed` picks which).
+- `clearScreen`: a hole where the screen is, to put something of your own behind.
+
+**Crystal and Device**
+- `settings`: the material's sliders, by the label you see in the app.
+- `yaw`, `pitch` (radians), `spin` (true, or turns a minute), `drag`, `zoom`, `glow` (light spilling around it: for dark pages), `light`, `seed`, `onReady`.
+- `background`, `backgroundColor`: one of the app's backgrounds behind it. Without one, your page shows through.
+- `look` (`vivid`, `warm`, `noir`...) and `effects={{grain: 0.1, vignette: true, duotone: {Shadows: '#102', Highlights: '#fc8'}}}`.
+
+All props and their defaults are at the top of `viewer.js`, `create-crystal.js`, `create-device.js` and `create-background.js`. Without React: `createCrystal(element, props)` and the others, with `update`, `snapshot` and `dispose`.
+
+Each live component uses one WebGL canvas, and browsers allow about 16 on a page.
 
 ## How it's organized
 
@@ -44,7 +61,7 @@ src/core/                  the shared app: renderer, backgrounds, effects, light
 src/materials/             the 23 materials: the glass engine, soap film, plastic, PBR solids and their patterns
 src/crystal/               crystal page only: shapes, your letters, your SVG, morphing, the Blender model
 src/devices/               devices page only: device models, screen, material swaps for rounded bodies
-src/components/            the crystal as a component, live and as a picture
+src/components/            crystal, device and background as live components
 src/aa/                    the UI kit, aa-controls: copied in, not edited here
 src/styles/                CSS that lays the kit's controls out
 blender/                   the Blender source and the script that exports the crystal to src/crystal/

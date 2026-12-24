@@ -3,7 +3,8 @@ import {$, wake} from '../core/util.js';
 import {toast} from '../core/save.js';
 import {onSlider, showSlider, sliderRow} from '../core/rows.js';
 import {SHAPES} from './shapes.js';
-import {EM, inkData, setShape} from './text.js';
+import {EM, inkData} from './letters.js';
+import {setShape} from './text.js';
 
 // ---------- your own SVG: drawn flat by the browser, then traced and pushed into 3D the way letters are.
 // Drawing it as a picture means strokes, masks and gradients all work, and nothing inside the file can run or load.

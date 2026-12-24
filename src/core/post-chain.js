@@ -40,6 +40,10 @@ function createPost(renderer, scene, camera){
   setSamples();
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.22, 0.45, 0.85);
   { const ss = bloom.setSize.bind(bloom); bloom.setSize = (w, h) => ss(Math.max(2, w / 2 | 0), Math.max(2, h / 2 | 0)); }
+  // uCap: the brightest a pixel counts as. Glass letters have edges of a few very bright pixels each, which glow as blocks without one
+  const cap = bloom.materialHighPassFilter.uniforms.uCap = {value:64};
+  bloom.materialHighPassFilter.fragmentShader = bloom.materialHighPassFilter.fragmentShader.replace('void main()', 'uniform float uCap;\n\t\tvoid main()')
+    .replace(/(vec4 texel = [^;]+;)/, '$1 texel.rgb = min( texel.rgb, uCap );');
   composer.addPass(bloom);
   const grain = new ShaderPass({
     uniforms:{tDiffuse:{value:null}, tScene:{value:null}, uT:{value:0}, uAmt:{value:0}, uVig:{value:0}, uVigIn:{value:.35}, uSize:{value:1.2}, uNoise:{value:0}, uPR:{value:1},
@@ -60,21 +64,24 @@ function createPost(renderer, scene, camera){
         c.a = min(c.a, 1.); return sRGBTransferOETF(c); }
       // cut out (uCut): no background, for a crystal that floats on someone's page. Edge pixels are part crystal, part
       // nothing, so the crystal's own color is worked out first and the edge thinned after; otherwise bright edges go jagged.
-      vec3 cutGlow(){ return max(texture2D(tDiffuse, vUv).rgb - texture2D(tScene, vUv).rgb, 0.); }
-      vec4 cutBody(){ vec4 s = texture2D(tScene, vUv); return sRGBTransferOETF(vec4(AgXToneMapping(s.rgb / max(s.a, .001) + cutGlow()), 1.)); }
+      vec3 cutGlow(vec2 uv){ return max(texture2D(tDiffuse, uv).rgb - texture2D(tScene, uv).rgb, 0.); }
+      vec4 cutBody(vec2 uv){ vec4 s = texture2D(tScene, uv); vec3 c = s.rgb / clamp(s.a, .001, 1.) + cutGlow(uv);
+        return sRGBTransferOETF(vec4(mix(AgXToneMapping(c), clamp(c, 0., 1.), screenAt(uv)), 1.)); }
+      // a pixel near this one. Beside a cut-out object there is nothing to pick up, so it stays with this one's color
+      vec3 near(vec2 uv, vec3 own){ return uCut > 0. ? mix(own, cutBody(uv).rgb, smoothstep(0., .5, texture2D(tScene, uv).a)) : tx(uv).rgb; }
       vec3 hue3(float h){ return clamp(abs(fract(h + vec3(0., 2., 1.) / 3.) * 6. - 3.) - 1., 0., 1.); }
       vec3 hueRot(vec3 c, float a){ const vec3 k = vec3(.57735); float ca = cos(a); return c * ca + cross(k, c) * sin(a) + k * dot(k, c) * (1. - ca); }
       float h(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
       float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
         return mix(mix(h(i), h(i + vec2(1., 0.)), f.x), mix(h(i + vec2(0., 1.)), h(i + 1.), f.x), f.y); }
       void main(){
-        vec4 c = uCut > 0. ? cutBody() : tx(vUv); float scr = screenAt(vUv);
+        vec4 c = uCut > 0. ? cutBody(vUv) : tx(vUv); float scr = screenAt(vUv);
         // chromatic aberration: red and blue drift apart toward the edges
-        if (uCA > 0.) { vec2 d = (vUv - .5) * uCA * .014; c.r = tx(vUv + d).r; c.b = tx(vUv - d).b; }
+        if (uCA > 0.) { vec2 d = (vUv - .5) * uCA * .014; c.r = near(vUv + d, c.rgb).r; c.b = near(vUv - d, c.rgb).b; }
         // sharpen: push each pixel away from the average of its neighbours
         if (uSharp > 0.) {
-          vec3 n = tx(vUv + vec2(uTexel.x, 0.)).rgb + tx(vUv - vec2(uTexel.x, 0.)).rgb
-                 + tx(vUv + vec2(0., uTexel.y)).rgb + tx(vUv - vec2(0., uTexel.y)).rgb;
+          vec3 n = near(vUv + vec2(uTexel.x, 0.), c.rgb) + near(vUv - vec2(uTexel.x, 0.), c.rgb)
+                 + near(vUv + vec2(0., uTexel.y), c.rgb) + near(vUv - vec2(0., uTexel.y), c.rgb);
           c.rgb = max(c.rgb + (c.rgb - n * .25) * uSharp * 1.6, 0.);
         }
         vec3 c0 = c.rgb;
@@ -122,7 +129,7 @@ function createPost(renderer, scene, camera){
         gl_FragColor = c;
         if (uCut > 0.) {                                                         // the glow spills onto the page as light, fading before the box ends
           float a = clamp(texture2D(tScene, vUv).a, 0., 1.);
-          vec3 g = sRGBTransferOETF(vec4(max(AgXToneMapping(cutGlow()) - AgXToneMapping(vec3(0.)), 0.), 1.)).rgb;
+          vec3 g = sRGBTransferOETF(vec4(max(AgXToneMapping(cutGlow(vUv)) - AgXToneMapping(vec3(0.)), 0.), 1.)).rgb;
           float b = 1. - smoothstep(.65, 1., length(vUv * 2. - 1.)); g = mix(g, g * g * (3. - 2. * g), .3) * b;
           float m = max(g.r, max(g.g, g.b)); g *= smoothstep(0., .3, m);          // no faint haze reaching far out
           gl_FragColor = vec4(c.rgb * a + g * (1. - a), a + (uCut > 1. ? m * smoothstep(0., .3, m) * (1. - a) : 0.));   // on a page it adds light (1); a picture file can only cover (2)
@@ -132,7 +139,7 @@ function createPost(renderer, scene, camera){
   grain.uniforms.tScene.value = scenePass.msaa.texture;   // set here: a ShaderPass copies the uniforms it's given
   composer.addPass(grain);
   const dispose = () => { for (const p of [scenePass, bloom, grain]) p.dispose(); grain.uniforms.uNT.value.dispose(); composer.dispose(); };
-  return {bloom, composer, dispose, grain, setSamples};
+  return {bloom, cap, composer, dispose, grain, setSamples};
 }
 
 export {createPost};
