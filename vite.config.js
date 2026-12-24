@@ -10,6 +10,9 @@ const include = () => ({
   handleHotUpdate({file, server}){ if (file.includes('/src/partials/')) server.ws.send({type:'full-reload'}); },
 });
 
+// the parts that touch no page: materials, shapes, studio, effects chain
+const ENGINE = /\/src\/(materials\/|crystal\/(shapes|build)\.js|core\/(uniforms|util|studio|post-chain|still-chain|light-rig)\.js)/;
+
 export default defineConfig({
   base:'./',
   plugins:[include()],
@@ -17,12 +20,15 @@ export default defineConfig({
     target:'es2022',
     chunkSizeWarningLimit:900,    // three.js on its own is about 680 kB
     rollupOptions:{
-      input:{crystal:resolve(__dirname, 'index.html'), devices:resolve(__dirname, 'devices.html')},
+      input:{crystal:resolve(__dirname, 'index.html'), devices:resolve(__dirname, 'devices.html'),
+        components:resolve(__dirname, 'components.html')},
       // state.js gets a chunk of its own: each page's config fills it in before the app chunk runs
       // Vite's import helper too: both the pages and the app use it, and inside the app chunk it would pull the app in early
       output:{manualChunks:id => id.includes('vite/preload-helper') ? 'preload' : id.includes('node_modules/three') ? 'three' : id.endsWith('/src/core/state.js') ? 'state'
         : id.endsWith('/src/core/encode.js') ? undefined   // the video encoder loads on the first export
-        : id.includes('/src/core/') || id.includes('/src/materials/') ? 'app' : undefined},
+        : id.includes('node_modules/react') ? 'react'
+        : ENGINE.test(id) ? 'engine'   // what the components share with the pages: it must not pull the app in
+        : id.includes('/src/core/') ? 'app' : undefined},
     },
   },
 });

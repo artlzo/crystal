@@ -6,7 +6,8 @@ import {BURST, calm, dissolve, pendingSwitch, transition} from '../core/transiti
 import {pointers} from '../core/turntable.js';
 import {onSeg, onSlider, showSeg, showSlider, sliderRow} from '../core/rows.js';
 import {SHAPES, V} from './shapes.js';
-import {TEXT, TEXT_FONTS, buildShape, fontCss, prepShapes, setShape, shapeScale} from './text.js';
+import {TEXT, TEXT_FONTS, buildShape, fontCss, prepShapes, setShape} from './text.js';
+import {shapeScale} from './build.js';
 import {glideLights} from '../core/lighting.js';
 import {blend, formIdle, formOf, overlay} from './overlay.js';
 import {later, page, state} from '../core/state.js';

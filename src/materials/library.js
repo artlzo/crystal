@@ -5,7 +5,7 @@ import {C, GLASS_CONTROLS, U} from './controls.js';
 import {P, Q, phys} from './solid.js';
 import {TEXTURES, tex} from './textures.js';
 
-// ---------- library: one shared crystal, twenty-three material presets
+// ---------- library: twenty-three material presets. make(rig) builds one for a scene; without a rig, for the app's own
 const GLASS_SWATCH = 'linear-gradient(115deg,#cfd6dc,#f6f8fa 40%,#bcc5cc 60%,#eef2f5)';
 const MATERIALS = [
   {n:'01', name:'Chrome', tags:'Mirror finish<br>Pure reflection',
@@ -25,13 +25,13 @@ const MATERIALS = [
      {uScale:0.9, uBump:0.006, uSmudge:0.05}),
    controls:[Q('uVein', 'Cracks', 0, 1.5, 0.01), Q('uFlow', 'Flow bands', 0, 3, 0.01), Q('uScale', 'Pattern scale', 0.3, 2.5, 0.01), P('clearcoat', 'Polish', 0, 1, 0.01)]},
   {n:'05', name:'Glass', tags:'Clear / refractive<br>Optical', swatch:GLASS_SWATCH, controls:GLASS_CONTROLS,
-   make:() => glassMaterial({ior:1.52, split:0.008, rough:0.0, sheen:0, haze:0, rainbow:0.06})},
+   make:rig => glassMaterial({ior:1.52, split:0.008, rough:0.0, sheen:0, haze:0, rainbow:0.06}, rig)},
   {n:'06', name:'Frosted glass', tags:'Milky / diffused<br>Soft light', controls:GLASS_CONTROLS,
    swatch:'linear-gradient(90deg,#b9bcc0,#e6e8ea 50%,#c6c9cd)',
-   make:() => glassMaterial({ior:1.5, split:0.006, rough:0.3, sheen:0, haze:0.4, rainbow:0.05})},
+   make:rig => glassMaterial({ior:1.5, split:0.006, rough:0.3, sheen:0, haze:0.4, rainbow:0.05}, rig)},
   {n:'07', name:'Acrylic', tags:'Clear plastic<br>Strong color split', controls:GLASS_CONTROLS,
    swatch:'linear-gradient(115deg,#dfe6ea,#fff 35%,#c9f0ff 50%,#ffd6f0 60%,#e8eef2)',
-   make:() => glassMaterial({ior:1.49, split:0.04, rough:0.01, sheen:0, haze:0.03, rainbow:0.35})},
+   make:rig => glassMaterial({ior:1.49, split:0.04, rough:0.01, sheen:0, haze:0.03, rainbow:0.35}, rig)},
   {n:'08', name:'Iridescent', tags:'Holographic foil<br>Pastel / liquid', proc:true,
    make:() => phys({color:0xffffff, metalness:0.3, roughness:0.22, iridescence:0.7, iridescenceIOR:1.5,
      iridescenceThicknessRange:[260, 560], clearcoat:0.45, clearcoatRoughness:0.08, envMapIntensity:1.2},
@@ -64,7 +64,7 @@ const MATERIALS = [
   {n:'15', name:'Holographic', tags:'Diffractive / color shift<br>Futuristic / dynamic',
    swatch:'linear-gradient(115deg,#d9c8ff 0%,#9fe8ff 22%,#c8ffd8 38%,#fff1a8 52%,#ffc2d6 68%,#b9c7ff 84%,#e9d6ff 100%)',
    controls:[U('uRibbon', 'Inner ribbons', 0, 2, 0.01), ...GLASS_CONTROLS],
-   make:() => glassMaterial({ior:1.5, split:0.03, rough:0.0, sheen:0.18, haze:0.0, rainbow:0.12, ribbon:1.5})},
+   make:rig => glassMaterial({ior:1.5, split:0.03, rough:0.0, sheen:0.18, haze:0.0, rainbow:0.12, ribbon:1.5}, rig)},
   {n:'16', name:'Gold', tags:'Liquid gold<br>Satin / flowing folds', proc:true,
    make:() => phys({color:0xffc85e, metalness:1, roughness:0.2, anisotropy:0.2, envMapIntensity:1.6}, 9,
      {uScale:0.9, uBump:0.11, uSmudge:0.03}),
@@ -87,13 +87,13 @@ const MATERIALS = [
    controls:[Q('uVein', 'Joint width', 0, 2, 0.01), Q('uScale', 'Stone size', 0.4, 2.5, 0.01), Q('uBump', 'Relief', 0, 0.08, 0.001), Q('uFlow', 'Wet joints', 0, 1, 0.01)]},
   {n:'21', name:'Oil', tags:'Oil slick<br>Swirling rainbow film',
    swatch:'linear-gradient(115deg,#141418 0%,#c9a24a 14%,#7c3fa8 30%,#2f8fd0 44%,#3fbf8f 56%,#e0b84f 68%,#d0529a 82%,#6aa8e8 100%)',
-   make:() => soapMaterial({swirl:1, flow:.7, thick:560, gain:5}),
+   make:rig => soapMaterial({swirl:1, flow:.7, thick:560, gain:5}, rig),
    controls:[U('uSwirl', 'Swirl', 0, 2, 0.01), U('uFlowSpd', 'Flow speed', 0, 4, 0.01), U('uThick', 'Film thickness', 150, 1400, 1), U('uGain', 'Color strength', 1, 25, 0.1)]},
   {n:'22', name:'Plastic', tags:'Molded plastic<br>Glossy / colorful',
    swatch:'linear-gradient(115deg,#7a1c0c,#ff5a36 40%,#ffb199 52%,#ff5a36 62%,#9c2410)',
-   make:() => { const s = phys({color:0xff3d1f, metalness:0, roughness:0.14, specularIntensity:0.8, clearcoat:1, clearcoatRoughness:0.03,
+   make:rig => { const s = phys({color:0xff3d1f, metalness:0, roughness:0.14, specularIntensity:0.8, clearcoat:1, clearcoatRoughness:0.03,
      sheen:0, sheenColor:0xffffff, sheenRoughness:0.5, envMapIntensity:1.3}, 0, {uSmudge:0.03});
-     const c = clearPlastic('#ff3d1f'); s.userData.twin = c; c.userData.twin = s; return s; },
+     const c = clearPlastic('#ff3d1f', rig); s.userData.twin = c; c.userData.twin = s; return s; },
    controls:PLASTIC_CONTROLS},
   {n:'23', name:'Soap', tags:'Soap bar<br>Soft / marbled / waxy', proc:true,
    make:() => { const m = phys({color:0xe8b4c6, metalness:0, roughness:0.55, specularIntensity:0.4, sheen:0.6, sheenColor:0xffffff,

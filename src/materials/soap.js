@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {state} from '../core/state.js';
+import {APP_RIG} from '../core/uniforms.js';
 import {GLASS_FRAG, glassMaterial} from './glass.js';
 
 // ---------- soap: a hollow film, thinner than light's wavelength. Light bouncing off its front and
@@ -67,11 +67,11 @@ void main(){
   col = min(max(col, vec3(0.)), vec3(64.));
   gl_FragColor = vec4(col, 1.);
 }`;
-function soapMaterial(o){
-  const m = glassMaterial({ior:1, split:0, rough:o.rough ?? 0, sheen:0, haze:0, rainbow:0});
+function soapMaterial(o, rig = APP_RIG){
+  const m = glassMaterial({ior:1, split:0, rough:o.rough ?? 0, sheen:0, haze:0, rainbow:0}, rig);
   m.fragmentShader = SOAP_FRAG;
   Object.assign(m.uniforms, {uSwirl:{value:o.swirl}, uFlowSpd:{value:o.flow}, uThick:{value:o.thick}, uGain:{value:o.gain},
-    uSpan:{value:new THREE.Vector2(state.activeSpan[0], state.activeSpan[1])}});
+    uSpan:{value:new THREE.Vector2(...rig.shape.activeSpan)}});
   return m;
 }
 
