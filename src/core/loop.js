@@ -35,8 +35,9 @@ const fit = (exporting = false) => {
   const pr = $('panel').getBoundingClientRect(), sheet = w <= 760;
   const open = !$('panel').classList.contains('min');
   const dx = sheet || !open || w <= 900 ? 0 : Math.round((w - pr.left + 14) / 2);
-  const dy = sheet ? Math.round(pr.height * .32) : 0;
-  if (exporting || state.output) camera.clearViewOffset(); else camera.setViewOffset(w, h, dx, dy, w, h);   // an export is centered
+  // on phones the panel is a sheet at the bottom: center in what's left above it, smaller when that's short
+  const k = sheet ? Math.min(1, 1.8 * (1 - pr.height / h)) : 1, dy = sheet ? pr.height / 2 : 0;
+  if (exporting || state.output) camera.clearViewOffset(); else camera.setViewOffset(w * k, h * k, dx - w * (1 - k) / 2, dy - h * (1 - k) / 2, w, h);   // an export is centered
   camera.updateProjectionMatrix();
 };
 const ro = new ResizeObserver(() => fit()); ro.observe(stage);
