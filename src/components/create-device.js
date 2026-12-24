@@ -75,7 +75,7 @@ function createDevice(host, first = {}){
         const img = new Image(); waiting = true;
         img.crossOrigin = 'anonymous';           // without the other site's leave, a browser won't let it into a 3D scene
         img.onload = () => { if (mine !== job) return; picture = img; waiting = false; drawn = ''; setScreen(); view.wake(); };
-        img.onerror = () => { if (mine !== job) return; waiting = false; view.wake();
+        img.onerror = () => { if (mine !== job) return; waiting = false; setScreen(); view.wake();
           console.error(`Device: the screenshot ${source} could not load. If it is on another site, that site has to allow it (CORS).`); };
         img.src = source;
       } else picture = source || null;

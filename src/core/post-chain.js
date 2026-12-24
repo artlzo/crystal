@@ -40,6 +40,10 @@ function createPost(renderer, scene, camera){
   setSamples();
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.22, 0.45, 0.85);
   { const ss = bloom.setSize.bind(bloom); bloom.setSize = (w, h) => ss(Math.max(2, w / 2 | 0), Math.max(2, h / 2 | 0)); }
+  // uCap: the brightest a pixel counts as. Glass letters have edges of a few very bright pixels each, which glow as blocks without one
+  const cap = bloom.materialHighPassFilter.uniforms.uCap = {value:64};
+  bloom.materialHighPassFilter.fragmentShader = bloom.materialHighPassFilter.fragmentShader.replace('void main()', 'uniform float uCap;\n\t\tvoid main()')
+    .replace(/(vec4 texel = [^;]+;)/, '$1 texel.rgb = min( texel.rgb, uCap );');
   composer.addPass(bloom);
   const grain = new ShaderPass({
     uniforms:{tDiffuse:{value:null}, tScene:{value:null}, uT:{value:0}, uAmt:{value:0}, uVig:{value:0}, uVigIn:{value:.35}, uSize:{value:1.2}, uNoise:{value:0}, uPR:{value:1},
@@ -135,7 +139,7 @@ function createPost(renderer, scene, camera){
   grain.uniforms.tScene.value = scenePass.msaa.texture;   // set here: a ShaderPass copies the uniforms it's given
   composer.addPass(grain);
   const dispose = () => { for (const p of [scenePass, bloom, grain]) p.dispose(); grain.uniforms.uNT.value.dispose(); composer.dispose(); };
-  return {bloom, composer, dispose, grain, setSamples};
+  return {bloom, cap, composer, dispose, grain, setSamples};
 }
 
 export {createPost};
