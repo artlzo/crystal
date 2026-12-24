@@ -78,7 +78,7 @@ async function loadClassic(faces){
 // how big a shape is drawn, so every cut fills about the same space
 function shapeScale(S, d){
   const s = d.geo.boundingBox.getSize(V(0, 0, 0));
-  return S.text ? Math.min(5.2 / s.x, 2.6 / s.y) : S.round ? 2.9 / s.y : 3.4 / Math.max(s.y, Math.max(s.x, s.z) * 1.35);
+  return S.svg ? Math.min(5.2 / s.x, 3 / s.y) : S.text ? Math.min(5.2 / s.x, 2.6 / s.y) : S.round ? 2.9 / s.y : 3.4 / Math.max(s.y, Math.max(s.x, s.z) * 1.35);
 }
 
 export {cutData, loadClassic, shapeScale};

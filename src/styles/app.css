@@ -54,6 +54,11 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 /* toasts sit over the stage, clear of the panel */
 .aa-toasts{right:auto;left:50%;translate:-50%;justify-items:center}
 
+/* while a file is dragged over the page */
+.drop{position:fixed;inset:0;display:grid;place-items:center;background:var(--aa-scrim);
+  pointer-events:none;opacity:0;transition:opacity var(--aa-motion-fast);z-index:5}
+.dragging .drop{opacity:1}
+
 /* phones: a sheet at the bottom, tall enough to work in. Its height stays put between tabs, so the object doesn't jump.
    The picker already names the material, so the title waits until the sheet is closed; Export's button stays on its own tab */
 @media(max-width:760px){

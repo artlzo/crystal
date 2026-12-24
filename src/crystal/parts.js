@@ -2,5 +2,6 @@
 import '../core/app.js';
 import './shapes.js';
 import './text.js';
+import './svg.js';
 import './morph.js';
 import './model.js';

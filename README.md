@@ -2,10 +2,12 @@
 
 A live 3D material library built with three.js: two pages that share one code base.
 
-- **Crystal library** (`index.html`): a crystal in 23 materials and 11 cuts. You can type your own letters and morph between shapes.
+- **Crystal library** (`index.html`): a crystal in 23 materials and 12 cuts. You can type your own letters, import an SVG and morph between shapes.
 - **Device frames** (`devices.html`): a phone, tablet or laptop in the same materials, with your own screenshot on the screen.
 
 The Export tab on both pages saves PNG, JPG, MP4, WebM or GIF. Pick the frame (window, 16:9, 1:1, 4:5, 9:16) and resolution; PNG and WebM can have a transparent background. Video and GIFs are drawn frame by frame, so none are dropped.
+
+To turn an SVG into a crystal, use Import SVG under Shape, drop the file on the page, or paste it. "Solid parts" picks which colors become solid, for logos on a background. Text in an SVG should be converted to outlines first, or it is drawn in a system font.
 
 ## Run it
 
@@ -57,7 +59,7 @@ Each live component uses one WebGL canvas, and browsers allow about 16 on a page
 index.html, devices.html   the two pages (markup they share lives in src/partials/)
 src/core/                  the shared app: renderer, backgrounds, effects, lighting, panel, turntable, render loop, export
 src/materials/             the 23 materials: the glass engine, soap film, plastic, PBR solids and their patterns
-src/crystal/               crystal page only: shapes, your letters, morphing, the Blender model
+src/crystal/               crystal page only: shapes, your letters, your SVG, morphing, the Blender model
 src/devices/               devices page only: device models, screen, material swaps for rounded bodies
 src/components/            crystal, device and background as live components
 src/aa/                    the UI kit, aa-controls: copied in, not edited here

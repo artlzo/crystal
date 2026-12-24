@@ -13,7 +13,7 @@ import {cutData, shapeScale} from './build.js';
 const TEXT = {...TEXT_DEF, ...(() => { try { return JSON.parse(localStorage.getItem('text')) || {}; } catch { return {}; } })()};
 const saveText = () => { try { localStorage.setItem('text', JSON.stringify(TEXT)); } catch {} };
 function buildShape(S){
-  if (S.text) { const old = S.data; S.data = textData(TEXT); if (old) setTimeout(() => { old.geo.dispose(); old.sdf.tex.dispose(); }, 2000); return S.data; }
+  if (S.text) { const old = S.data; S.data = S.svg ? later.svgData() : textData(TEXT); if (old) setTimeout(() => { old.geo.dispose(); old.sdf.tex.dispose(); }, 2000); return S.data; }
   if (S.random && S.ready) { S.data = S.ready; S.ready = null; setTimeout(prepShapes, 400); }
   else if (S.round || S.pts) S.data = cutData(S);
   return S.data;
@@ -34,7 +34,7 @@ function setShape(S, ready){
   const d = ready || ((!S.data || S.random || S.dirty) ? buildShape(S) : S.data);
   S.dirty = false;
   if (d.sdf) { TEXTU.uSdf.value = d.sdf.tex; TEXTU.uSdfBox.value.copy(d.sdf.box); TEXTU.uSdfZ.value.copy(d.sdf.z); }
-  $('textrows').style.display = S.text ? 'contents' : 'none';
+  $('textrows').style.display = S.text && !S.svg ? 'contents' : 'none'; $('svgrows').style.display = S.svg ? 'contents' : 'none';
   state.mesh.geometry = d.geo;
   state.activePlanes = d.planes;
   state.activeRound = d.round || {kind:0, r:1, tilt:0};
@@ -47,7 +47,7 @@ function setShape(S, ready){
 $('shapes').innerHTML = SHAPES.map((x, i) => `<option value="${i}">${x.name}</option>`).join('');
 $('shapes').addEventListener('change', e => later.changeShape(SHAPES[+e.target.value]));
 $('reroll').addEventListener('click', () => later.changeShape(SHAPES.find(x => x.random)));
-const TEXT_SHAPE = SHAPES.find(x => x.text);
+const TEXT_SHAPE = SHAPES.find(x => x.text && !x.svg);
 let textTimer;
 function retext(now){                     // rebuild the letters once the font is in and typing pauses
   clearTimeout(textTimer); saveText();

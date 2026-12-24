@@ -107,6 +107,7 @@ const SHAPES = [
   {name:'Faceted sphere', round:2},
   {name:'Random', random:true, pts:randomPts},
   {name:'Your text', text:true},
+  {name:'Your SVG', text:true, svg:true},          // text: a flat drawing pushed into 3D, as letters are
 ];
 
 export {SHAPES, V, orbData, seeded, sphereData};
