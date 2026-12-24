@@ -6,11 +6,12 @@ import {setPlanes} from '../materials/glass.js';
 import {MATERIALS, slug} from '../materials/library.js';
 import {SHAPES} from '../crystal/shapes.js';
 import {cutData, loadClassic, shapeScale} from '../crystal/build.js';
-import {TEXT_DEF, TEXT_FONTS, fontCss, textData} from '../crystal/letters.js';
+import {TEXT_DEF, TEXT_FONTS, fontCss, inkData, textData} from '../crystal/letters.js';
+import {drawInk, openSvg} from '../crystal/ink.js';
 import {MORPH_DEF, dress, endMelt, smooth5, startMelt, stepMelt} from '../crystal/melt.js';
 import {formIdle} from '../crystal/overlay.js';
 import CLASSIC_FACES from '../crystal/crystal_planes.json';
-import {BACKGROUND_NAMES, DEFAULTS as SHARED, EFFECT_NAMES, LOOK_NAMES, createFinish, createViewer, effectSettings, find, kindsOf, plain, takeProps} from './viewer.js';
+import {BACKGROUND_NAMES, DEFAULTS as SHARED, EFFECT_NAMES, LOOK_NAMES, createFinish, createViewer, effectSettings, find, kindsOf, plain, seedFor, takeProps} from './viewer.js';
 
 // these, and everything in viewer.js's DEFAULTS
 const DEFAULTS = {
@@ -19,11 +20,13 @@ const DEFAULTS = {
   text:'',                // your own letters instead of a shape
   letters:{},             // {font, weight, depth, rounding, spacing}: font is a name from FONT_NAMES or any font your page has loaded;
                           // depth .1 to 2.5, rounding 0 to 1, spacing in letter heights
+  svg:null,               // your own drawing instead: an SVG's code or its address, or {src, keep, depth, rounding}: keep is 'all', 'dark' or
+                          // 'light', the colors that become solid (left out, it picks); depth and rounding as for letters
   material:'holographic', // a name from MATERIAL_NAMES
   settings:{},            // the material's own sliders, by label or id: {Roughness:.2, Tint:'#9cf'}
   morph:true,             // melt from one shape to the next; {time, hold, bounce, puff} to tune it: seconds, seconds, 0 to 1, 0 to 1
 };
-const cuts = SHAPES.filter(S => !S.text), LETTERS = SHAPES.find(S => S.text && !S.svg);
+const cuts = SHAPES.filter(S => !S.text), LETTERS = SHAPES.find(S => S.text && !S.svg), DRAWING = SHAPES.find(S => S.svg);
 const SHAPE_NAMES = cuts.map(slug), MATERIAL_NAMES = MATERIALS.map(slug), FONT_NAMES = TEXT_FONTS.map(slug);
 // a material's settings with their ranges, for building your own controls
 const settingsOf = name => kindsOf(find(MATERIALS, name, 'material')?.controls || []);
@@ -49,6 +52,18 @@ async function wordData(P){
   await Promise.all(sheets.values());
   try { await document.fonts.load(font.replace('{s}', 200), str); } catch {}   // without it, the letters come out in the page's fallback font
   return textData({str, font, depth, bevel:rounding * .14, track:spacing});
+}
+async function drawingData(svg){
+  const {src, keep, depth = TEXT_DEF.depth, rounding = TEXT_DEF.bevel / .14} = typeof svg === 'string' ? {src:svg} : svg;
+  let code = src;
+  if (!/^\s*</.test(src)) {
+    const got = await fetch(src);
+    if (!got.ok) throw new Error(`${src} is not there (${got.status})`);
+    code = await got.text();
+  }
+  const art = await openSvg(code), ink = drawInk(art, keep || art.keep);
+  if (!ink) throw new Error('nothing in the SVG is solid');
+  return inkData(ink.A, ink.W, ink.H, ink.ppu, {depth, bevel:rounding * .14});
 }
 
 function createCrystal(host, first = {}){
@@ -110,22 +125,23 @@ function createCrystal(host, first = {}){
   // a list of shapes: the next one's turn, once this one has been up for a while
   function queue(){
     clearTimeout(timer);
-    if (Array.isArray(P.shape) && P.shape.length > 1 && !P.text) timer = setTimeout(() => {
+    if (Array.isArray(P.shape) && P.shape.length > 1 && !P.text && !P.svg) timer = setTimeout(() => {
       if (calm.matches || !view.isSeen() || document.hidden) return queue();
       turn++; askShape();
     }, morph().hold * 1000);
   }
-  const dataFor = S => S.pts || S.round ? S.random ? cutData(S, P.seed) : S.data ||= cutData(S) : classicData();
+  const randomSeed = () => seedFor(P.seed, 'shape', n => n);
+  const dataFor = S => S.pts || S.round ? S.random ? cutData(S, randomSeed()) : S.data ||= cutData(S) : classicData();
   function askShape(){
     const list = [P.shape].flat(), name = list[turn % list.length] ?? 'Classic';
-    const S = P.text ? LETTERS : find(cuts, name, 'shape') || shape || SHAPES[0];
-    const want = P.text ? JSON.stringify([P.text, P.letters]) : S.name + (S.random ? P.seed : '');
+    const S = P.svg ? DRAWING : P.text ? LETTERS : find(cuts, name, 'shape') || shape || SHAPES[0];
+    const want = P.svg ? JSON.stringify(P.svg) : P.text ? JSON.stringify([P.text, P.letters]) : S.name + (S.random ? randomSeed() : '');
     if (want === key) return;
     const mine = ++job; key = want;
-    const got = S.text ? wordData(P) : dataFor(S);
+    const got = S.svg ? drawingData(P.svg) : S.text ? wordData(P) : dataFor(S);
     if (!got.then) { show(S, got); return; }
     got.then(d => { if (!view.isDead() && mine === job) show(S, d); else d.sdf?.tex.dispose(); },
-      err => { if (mine === job) { key = ''; console.error('Crystal: the model could not load.', err); } });
+      err => { if (mine === job) { key = ''; console.error(`Crystal: the ${S.svg ? 'SVG' : 'model'} could not load.`, err); } });
   }
   // measure the shapes that are coming up in quiet moments, so their melts don't stutter
   async function prepare(){
@@ -143,7 +159,7 @@ function createCrystal(host, first = {}){
     const was = finish.both()[0];
     mesh.material = finish.set(P.material, P.settings, P.seed);
     if (finish.both()[0] !== was) trace();
-    const names = Array.isArray(P.shape) && !P.text ? P.shape.join() : '';
+    const names = Array.isArray(P.shape) && !P.text && !P.svg ? P.shape.join() : '';
     if (names !== listed) { listed = names; turn = 0; clearTimeout(timer); if (names) { prepare(); if (shape) queue(); } }
     askShape(); view.apply();
   }

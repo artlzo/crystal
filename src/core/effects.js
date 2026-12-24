@@ -70,3 +70,5 @@ $('fxmenu').addEventListener('click', ev => {
 });
 document.addEventListener('click', ev => { if (!ev.target.closest('#fxadding')) { $('fxmenu').hidden = true; $('fxadd').setAttribute('aria-expanded', false); } });
 renderFx(); applyFx();
+
+export {fx};

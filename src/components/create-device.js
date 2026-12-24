@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import {slug} from '../materials/library.js';
 import {DEVICES, createWorkshop} from '../devices/model.js';
 import {DEVICE_MATERIALS} from '../devices/finishes.js';
-import {BACKGROUND_NAMES, DEFAULTS as SHARED, EFFECT_NAMES, LOOK_NAMES, createFinish, createViewer, effectSettings, find, kindsOf, takeProps} from './viewer.js';
+import {BACKGROUND_NAMES, DEFAULTS as SHARED, EFFECT_NAMES, LOOK_NAMES, createFinish, createViewer, effectSettings, find, kindsOf, seedFor, takeProps} from './viewer.js';
 
 // these, and everything in viewer.js's DEFAULTS
 const DEFAULTS = {
@@ -45,6 +45,7 @@ function createDevice(host, first = {}){
     kind:'devices', cameraY:0, threshold:1.02,
     ready:() => !!built && !waiting,
     shadow:() => [box.setFromObject(view.wrap), NO_TURN],
+    home:() => D,
     caustic:() => built.bodies[0].material.transmission > 0 ? 1 : 0,
     wide:() => size.x + size.z * .22,   // a laptop's keyboard sticks out when it turns
     dispose(){ job++; clearInterval(minute); scrap(); finish.drop(); shop.dispose(); },
@@ -67,6 +68,7 @@ function createDevice(host, first = {}){
     box.setFromObject(g); g.position.sub(box.getCenter(new THREE.Vector3())); box.getSize(size).multiplyScalar(k);
     wrap.scale.setScalar(k);
   }
+  const wall = () => seedFor(P.seed, 'wallpaper', n => n + 6);
   function setScreen(){
     if (P.screenshot !== source) {
       source = P.screenshot; const mine = ++job;
@@ -80,10 +82,10 @@ function createDevice(host, first = {}){
         img.src = source;
       } else picture = source || null;
     }
-    const want = [D.name, P.fit, P.seed, P.landscape, P.clearScreen, +P.clock].join();
+    const want = [D.name, P.fit, wall(), P.landscape, P.clearScreen, +P.clock].join();
     if (want === drawn || waiting) return;
     drawn = want;
-    shop.draw(D, {image:picture, fill:P.fit !== 'contain', seed:P.seed + 6, landscape:P.landscape, clear:P.clearScreen, now:P.clock || new Date()});
+    shop.draw(D, {image:picture, fill:P.fit !== 'contain', seed:wall(), landscape:P.landscape, clear:P.clearScreen, now:P.clock || new Date()});
   }
   // keep the wallpaper's clock right
   const minute = setInterval(() => { if (!picture && !P.clock && !P.clearScreen && view.isSeen()) { drawn = ''; setScreen(); view.wake(); } }, 30000);

@@ -19,6 +19,8 @@ npm run build      # a static site in dist/
 
 ## Use a crystal in another project
 
+Set it up in the app, press **Copy code**, and paste the result into a file of your React project: it draws the same piece, live. The repo is private, so whatever installs it (your machine, your site's host) needs access to it.
+
 `src/components/` has everything as components. `/components.html` shows them all. Give the live ones a height: they fill their box.
 
 ```jsx
@@ -36,6 +38,7 @@ import {Background} from 'crystal/Background';
 **Crystal**
 - `shape`, `material`: names as in the library, in lower case (`faceted-sphere`, `carbon-fiber`). A list of shapes takes turns.
 - `text`: your own letters instead of a shape, with `letters={{font, weight, depth, rounding, spacing}}`. `font` is one of the app's (`bold-sans`, `heavy`, `serif`, `script`, `rounded`, `neon-lines`; these load from Google Fonts) or any font your page has loaded.
+- `svg`: your own drawing instead of a shape: an SVG's code or address, or `{src, keep, depth, rounding}`. `keep` picks the solid parts: `all`, `dark` or `light`.
 - `morph`: on by default, a new `shape` melts out of the old one. `false` switches at once; `{time, hold, bounce, puff}` tunes it.
 
 **Device**
@@ -45,7 +48,7 @@ import {Background} from 'crystal/Background';
 
 **Crystal and Device**
 - `settings`: the material's sliders, by the label you see in the app.
-- `yaw`, `pitch` (radians), `spin` (true, or turns a minute), `drag`, `zoom`, `glow` (light spilling around it: for dark pages), `light`, `seed`, `onReady`.
+- `yaw`, `pitch` (radians), `spin` (true, or turns a minute), `float` (0 to 1), `drag`, `zoom`, `lens` (mm), `glow` (light spilling around it: for dark pages), `light`, `seed`, `onReady`.
 - `background`, `backgroundColor`: one of the app's backgrounds behind it. Without one, your page shows through.
 - `look` (`vivid`, `warm`, `noir`...) and `effects={{grain: 0.1, vignette: true, duotone: {Shadows: '#102', Highlights: '#fc8'}}}`.
 

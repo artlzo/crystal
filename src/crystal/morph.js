@@ -90,3 +90,5 @@ page.busy = () => !!M || MORPH.auto;
 page.steady = () => !M || (MORPH.auto && MORPH.hold < .3);   // (with next to no hold there is never a better moment)
 
 Object.assign(later, {changeShape, profileIdle:formIdle});   // used by parts that load earlier
+
+export {MORPH, morphable};

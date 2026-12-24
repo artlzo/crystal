@@ -138,7 +138,7 @@ function takeScene({w, h, k, clear, turn}){
 }
 
 let job = null;
-const others = () => $('panel').querySelectorAll('.phead, .picker, .scroll');
+const others = () => $('panel').querySelectorAll('.phead, .picker, .scroll, #copycode');
 function progress(p){ window.AA.progress($('exportbar'), p * 100); label.textContent = `Stop ${Math.round(p * 100)}%`; }
 async function run(){
   if (!state.mesh || !state.current) return;

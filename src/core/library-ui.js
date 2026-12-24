@@ -12,6 +12,7 @@ function show(m){
   wake();
   state.current = m;
   m.mat ||= m.make();
+  m.fresh ||= Object.fromEntries(m.controls.map(c => [c.id, c.get(m.mat)]));   // its settings before anyone moves them
   page.paint(m.mat);
   $('mname').textContent = m.name; $('mnum').textContent = m.n; $('mcount').textContent = ' / ' + MATERIALS.length;
   $('mtags').textContent = page.tags(m);

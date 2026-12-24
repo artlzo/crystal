@@ -16,14 +16,18 @@ const DEFAULTS = {
   yaw:.35, pitch:0,       // the angle it starts at, in radians
   spin:false,             // true, or turns a minute
   drag:true,              // turn it by dragging
-  zoom:1,
+  zoom:1,                 // closer or further away
+  lens:45,                // in mm: a longer one flattens it, a wider one exaggerates it; the size stays the same
+  float:0,                // 0 to 1: a slow bob and sway
   glow:true,              // bright highlights spill light around it
-  light:{},               // {intensity, softness, rim, fill, around, height}; around and height in degrees
+  light:{},               // {intensity, softness, rim, fill, around, height, follow}; around and height in degrees;
+                          // follow: the lights turn with it, as round shapes' do
   background:null,        // a name from BACKGROUND_NAMES; without one the page shows through
   backgroundColor:null,   // like '#5cc6e8'; each background has its own to start with
   look:'vivid',           // a name from LOOK_NAMES
   effects:{},             // by name from EFFECT_NAMES: {grain:true, vignette:.4, duotone:{Shadows:'#102', Highlights:'#fc8'}}
-  seed:1,                 // where patterns such as marble veins fall, and what 'Random' is
+  seed:1,                 // where patterns such as marble veins fall, and what 'Random' is. Any number, or one for each part,
+                          // as the app's Copy code gives them: {pattern, background, shape, wallpaper}
   onReady:null,           // called once, when the first picture is up
 };
 const BACKGROUND_NAMES = BACKDROPS.map(slug), LOOK_NAMES = Object.keys(LOOKS), EFFECT_NAMES = Object.keys(FX);
@@ -36,6 +40,8 @@ const find = (list, name, what) => {
 const kindsOf = list => list.map(({id, k, label, min, max, step, color}) =>
   color ? {id:id || k, label, type:'color'} : {id:id || k, label, type:'number', min, max, step});
 const effectSettings = name => kindsOf(FX[name]?.params || []);
+// the seed for one part. from: what a plain number means for it
+const seedFor = (seed, part, from) => typeof seed === 'object' ? seed[part] ?? from(1) : from(seed);
 // a hex color, whatever way of writing one CSS allows
 const hexOf = c => '#' + new THREE.Color(c).getHexString();
 
@@ -72,7 +78,7 @@ function createFinish(list, rig, prepare = () => {}){
       for (const m of [mat, mat.userData.twin]) if (m) { m.userData.morph = rig.MORPHU; prepare(m); }
       defaults = Object.fromEntries(preset.controls.map(c => [c.id, c.get(mat)]));
     }
-    if (mat.userData.u) mat.userData.u.uSeed.value = seed * 7.3 % 60;
+    if (mat.userData.u) mat.userData.u.uSeed.value = seedFor(seed, 'pattern', n => n * 7.3 % 60);
     const want = {...defaults};
     for (const [key, v] of Object.entries(settings || {})) {
       const c = preset.controls.find(c => c.id === key || c.label.toLowerCase() === key.toLowerCase());
@@ -86,7 +92,7 @@ function createFinish(list, rig, prepare = () => {}){
 
 const FILL = 1.2;                                 // the object fills about 70% of the frame's height: room for the glow
 const TALL = 2 * 10.5 * Math.tan(15 * Math.PI / 180) / FILL;   // how much of the scene that shows, top to bottom
-const PITCH = .7;
+const PITCH = .7, FAR = 10.5, REACH = [3.2, 18];   // how far away the camera is, and how near and far zoom may take it
 
 // P: the props, kept up to date by the caller. What the object has to say for itself (all but ready, material and shadow optional):
 //   ready()      there is something to draw
@@ -97,6 +103,7 @@ const PITCH = .7;
 //   caustic()    1 if it focuses light
 //   cap()        the brightest a pixel counts as for the glow
 //   wide()       how wide it is, in scene units
+//   home()       {yaw, pitch}: the angle its lights are set up for
 //   dispose()
 function createViewer(host, P, {kind, cameraY = .2, threshold = .85, ...obj}){
   const rig = createRig(), L = rig.LIGHTU;
@@ -107,7 +114,6 @@ function createViewer(host, P, {kind, cameraY = .2, threshold = .85, ...obj}){
   renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.1;
   renderer.setClearColor(0, 0);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, .1, 100);
-  camera.position.set(0, cameraY, 10.5); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
   const post = createPost(renderer, scene, camera), still = createStill(renderer, camera, post.composer);
   const drop = createBackdrop(renderer, rig.BGU), relight = createStudio(renderer, {kind, lights:L, backMap:drop.bgRT.texture});
   const wrap = new THREE.Group(); scene.add(wrap);
@@ -131,7 +137,10 @@ function createViewer(host, P, {kind, cameraY = .2, threshold = .85, ...obj}){
     if (B) drop.size(B);
     post.grain.uniforms.uPR.value = pr; post.grain.uniforms.uTexel.value.set(1 / (w * pr), 1 / (h * pr));
     const narrow = Math.min(1.2, TALL / ((obj.wide?.() || 1) * 1.2));
-    camera.aspect = w / h; camera.zoom = FILL * P.zoom * Math.min(1, w / h * narrow);   // in a narrow box, fit the width
+    const far = THREE.MathUtils.clamp(FAR / P.zoom, ...REACH), half = Math.atan(12 / P.lens), back = Math.tan(15 * Math.PI / 180) / Math.tan(half);
+    camera.position.set(0, cameraY, far).multiplyScalar(back); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
+    camera.fov = half * 360 / Math.PI; camera.aspect = w / h;
+    camera.zoom = FILL * P.zoom * far / FAR * Math.min(1, w / h * narrow);   // in a narrow box, fit the width
     camera.updateProjectionMatrix();
   }
   function fit(){
@@ -153,10 +162,12 @@ function createViewer(host, P, {kind, cameraY = .2, threshold = .85, ...obj}){
 
   // ---------- drawing: only while something moves, and only while it is on screen
   function pose(time){
-    const yaw = dragged.yaw + turned, pitch = THREE.MathUtils.clamp(P.pitch + dragged.pitch, -PITCH, PITCH), follow = roundness();
-    wrap.rotation.set(pitch, P.yaw + yaw, 0); wrap.updateMatrixWorld(true);
+    const yaw = dragged.yaw + turned, pitch = THREE.MathUtils.clamp(P.pitch + dragged.pitch, -PITCH, PITCH), follow = +(P.light.follow ?? roundness());
+    const f = calm.matches ? 0 : P.float, home = obj.home?.() || DEFAULTS;
+    wrap.position.y = f * .16 * Math.sin(time * 1.15);
+    wrap.rotation.set(pitch + f * .05 * Math.sin(time * .9 + 1), P.yaw + yaw, f * .045 * Math.sin(time * .7)); wrap.updateMatrixWorld(true);
     // round shapes look the same from every side, so their lights turn with them
-    pointLights(L, scene, {az:P.light.around, el:P.light.height, yaw:yaw * follow, pitch:(pitch - P.pitch) * follow});
+    pointLights(L, scene, {az:P.light.around, el:P.light.height, yaw:(P.yaw + yaw - home.yaw) * follow, pitch:(pitch - home.pitch) * follow});
     const mesh = obj.mesh?.(), u = mesh?.material.uniforms;
     if (u?.uCam) {                                // glass needs to know where the camera is
       const inv = mesh.matrixWorld.clone().invert();
@@ -180,9 +191,9 @@ function createViewer(host, P, {kind, cameraY = .2, threshold = .85, ...obj}){
     const changing = obj.step?.(ms);
     if (changing) setLight(true);
     const shimmer = !calm.matches && (B?.id || !!obj.mesh?.()?.material.uniforms);   // light keeps moving inside glass
-    const moving = rpm || fling || pointer || shimmer || changing;
+    const floating = P.float > 0 && !calm.matches, moving = rpm || fling || pointer || shimmer || floating || changing;
     if (moving) pace(dt);                         // may resize, so it comes before drawing
-    if (moving || dirty) { dirty = false; still.refine.reset(); pose(shimmer ? ms / 1000 : 0); post.composer.render(0); }
+    if (moving || dirty) { dirty = false; still.refine.reset(); pose(shimmer || floating ? ms / 1000 : 0); post.composer.render(0); }
     const smoothing = !moving && still.refine.step();   // at rest: a smoother picture, built up over a few frames
     if (!announced) { announced = true; P.onReady?.(api); }
     if (moving || smoothing || dirty) raf ||= requestAnimationFrame(tick);
@@ -197,17 +208,20 @@ function createViewer(host, P, {kind, cameraY = .2, threshold = .85, ...obj}){
     [L.uLight, L.uSoft, L.uRim, L.uFill].forEach((u, i) => { u.value = want[i]; });
     scene.environmentIntensity = L.uLight.value;
     const key = [...(passing && k % 1 ? [Math.round(k * 12)] : want.slice(1)), bgKey].join();
-    if (key !== litAs) { litAs = key; scene.environment = relight(B?.id ? drop.average() : null); }
+    if (key === litAs) return;
+    litAs = key;
+    if (B?.id) drop.paint();                      // the studio reflects it
+    scene.environment = relight(B?.id ? drop.average() : null);
   }
   function setBackground(){
     B = P.background ? find(BACKDROPS, P.background, 'background') || null : null;
     const color = B?.id ? P.backgroundColor || B.color : '';
-    const key = B ? [B.id, color, P.seed].join() : '';
+    const seed = seedFor(P.seed, 'background', n => n * 3.7 % 40), key = B ? [B.id, color, seed].join() : '';
     const [strength, from] = B?.id ? B.bloom : [.22, threshold];
     post.bloom.strength = strength; post.bloom.threshold = from;
     if (key === bgKey) return;
     bgKey = key; rig.BGU.uBg.value = B?.id || 0;
-    if (B?.id) { drop.BGP.uColor.value.set(color); drop.BGP.uShadow.value = B.shadow; drop.BGP.uSeed.value = P.seed * 3.7 % 40; }
+    if (B?.id) { drop.BGP.uColor.value.set(color); drop.BGP.uShadow.value = B.shadow; drop.BGP.uSeed.value = seed; }
     scene.background = B ? B.id ? drop.bgRT.texture : new THREE.Color(0) : null;
     post.grain.uniforms.uCut.value = B ? 0 : 1;   // without one, see-through around the object
   }
@@ -273,4 +287,4 @@ function createViewer(host, P, {kind, cameraY = .2, threshold = .85, ...obj}){
 // take in new props: one given as undefined or null goes back to its default
 function takeProps(P, next, defaults){ for (const k in defaults) if (k in next) P[k] = next[k] ?? defaults[k]; }
 
-export {BACKGROUND_NAMES, DEFAULTS, EFFECT_NAMES, LOOK_NAMES, createFinish, createViewer, effectSettings, find, kindsOf, plain, takeProps};
+export {BACKGROUND_NAMES, DEFAULTS, EFFECT_NAMES, LOOK_NAMES, createFinish, createViewer, effectSettings, find, kindsOf, plain, seedFor, takeProps};
