@@ -85,6 +85,13 @@ addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])].f
 document.fonts?.load('600 80px Inter').then(() => device && !userImage && drawScreen());
 
 
+page.piece = () => ({
+  name:'Device',
+  props:{type:slug(device), ...(turned() && {landscape:true}),
+    ...(userImage && {screenshot:'/your-screenshot.png', ...(!imgFill && {fit:'contain'})})},
+  seed:!userImage && wallSeed !== 7 ? {wallpaper:wallSeed} : {},
+  note:userImage ? 'Put your screenshot in the public folder and use its name below' : '',
+});
 page.fileName = () => `${device.name}-${slug(state.current)}`.toLowerCase();
 
 // ---------- start

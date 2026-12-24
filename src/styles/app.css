@@ -36,6 +36,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 /* export, pinned under the pane. During an export the canvas shows each frame at the file's own shape */
 #pane-export .rows{display:grid;gap:var(--aa-space-2);padding:var(--aa-space-3)}
 .foot{flex:none;display:grid;gap:var(--aa-space-2);padding:var(--aa-space-3);border-top:1px solid var(--aa-border-primary)}
+.pair{display:flex;gap:var(--aa-space-2)}.pair .aa-btn{flex:1}
 .exporting .stage{cursor:default}.exporting canvas{object-fit:contain;pointer-events:none}
 #panel [inert]{opacity:.45}
 

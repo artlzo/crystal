@@ -24,3 +24,4 @@ import './effects.js';
 import './motion-ui.js';
 import './loop.js';
 import './export.js';
+import './copy-code.js';

@@ -28,6 +28,7 @@ export const page = {
   busy:() => false,               // keep drawing while true
   steady:() => true,              // false while a change of sharpness would show (mid-morph)
   caustic:u => u ? 1 : 0,         // light focused through glass onto the background
+  piece:() => ({}),               // for Copy code: {name, props, art, note}: the component for what is on screen, and its props
   fileName:() => 'crystal',       // what an export is called, without its ending
   shadowBox:() => null,           // [box, matrix]: where the object is, for its shadow on the background
 };

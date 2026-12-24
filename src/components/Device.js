@@ -1,3 +1,4 @@
+'use client';
 // <Device type="phone" material="titanium" screenshot="/home.png" style={{height:500}} />
 // The props are listed in create-device.js and viewer.js (DEFAULTS).
 import {live} from './live.js';

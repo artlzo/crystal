@@ -11,7 +11,7 @@ const include = () => ({
 });
 
 // the parts that touch no page: materials, shapes, studio, effects chain
-const ENGINE = /\/src\/(materials\/|devices\/(model|finishes)\.js|crystal\/(shapes|build|letters|overlay|melt)\.js|core\/(uniforms|util|studio|post-chain|still-chain|light-rig|backdrops|looks)\.js)/;
+const ENGINE = /\/src\/(materials\/|devices\/(model|finishes)\.js|crystal\/(shapes|build|ink|letters|overlay|melt)\.js|core\/(uniforms|util|studio|post-chain|still-chain|light-rig|backdrops|looks)\.js)/;
 
 export default defineConfig({
   base:'./',

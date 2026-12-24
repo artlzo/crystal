@@ -57,7 +57,7 @@ function centered(geo, planes){
 function cutData(S, seed = Math.random() * 1e9 | 0){
   if (S.round) return S.round === 1 ? sphereData() : orbData(seeded(4242));
   const geo = new ConvexGeometry(S.pts(seeded(S.random ? seed : 1009 + SHAPES.indexOf(S) * 7919)));
-  return centered(geo, planesOf(geo));
+  return {...centered(geo, planesOf(geo)), seed};
 }
 // Classic: the crystal modelled in Blender. faces: its flat faces, from crystal_planes.json
 const GLB_URL = new URL('./crystal.glb', import.meta.url).href;

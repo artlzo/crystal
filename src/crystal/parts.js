@@ -5,3 +5,4 @@ import './text.js';
 import './svg.js';
 import './morph.js';
 import './model.js';
+import './piece.js';
