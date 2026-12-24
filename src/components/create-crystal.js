@@ -42,17 +42,6 @@ const settingsOf = name => (find(MATERIALS, name, 'material')?.controls || []).m
 let classic;                                      // the Blender model, fetched once for the whole page
 const classicData = () => classic ||= loadClassic(CLASSIC_FACES).catch(err => { classic = null; throw err; });
 
-// some of the Blender model's sides are bent by a hair, which mirrors show as a seam: light each side as one flat face
-function flatten(geo, planes){
-  const nor = geo.attributes.normal, n = new THREE.Vector3();
-  for (let i = 0; i < nor.count; i++) {
-    n.fromBufferAttribute(nor, i);
-    let best = .99, face = null;
-    for (const p of planes) { const d = n.x * p[0] + n.y * p[1] + n.z * p[2]; if (d > best) { best = d; face = p; } }
-    if (face) nor.setXYZ(i, face[0], face[1], face[2]);
-  }
-}
-
 const FILL = 1.2;                                 // a cut fills about 70% of the frame's height: room for the glow
 const PITCH = .7;
 
@@ -145,7 +134,6 @@ function createCrystal(host, first = {}){
   function setShape(S, data){
     mesh.geometry.dispose();
     mesh.geometry = data.geo.clone();             // a copy: this scene can be thrown away without touching the others'
-    if (!data.round) flatten(mesh.geometry, data.planes);
     mesh.geometry.computeBoundingBox();
     const {min, max} = mesh.geometry.boundingBox;
     shape = S;
