@@ -65,7 +65,7 @@ function tuneQuality(t, dt){
 
 // ---------- draw only while something changes. Any click, key or slider wakes it for a moment;
 // movement, dissolves, living backgrounds and the glass shimmer keep it awake.
-let drew = false;
+let drew = false, opened = false;                          // opened: the object has been on screen once
 for (const ev of ['pointerdown', 'wheel', 'keydown', 'input', 'change', 'click', 'drop', 'paste', 'focus'])
   addEventListener(ev, () => wake(), {passive:true, capture:true});
 document.addEventListener('visibilitychange', () => wake());
@@ -116,11 +116,12 @@ function drawFrame(time, dt){
   page.step(time);
   stepCycle();
   const glassy = !!state.current?.mat?.uniforms;
-  const live = moving() || page.busy() || dissolve.enabled || pendingSwitch || state.backdrop.id || glassy || state.output || time < awakeUntil;
+  // a slow start can outlast the first wake, so it never sleeps before the first picture
+  const live = (!opened && state.mesh) || moving() || page.busy() || dissolve.enabled || pendingSwitch || state.backdrop.id || glassy || state.output || time < awakeUntil;
   if (!live) { drew = false; if (state.mesh) refine.step(); return; }   // nothing changed: smooth the last frame, then leave it up
   refine.reset();
   if (drew && !dissolve.enabled && !state.output) tuneQuality(time, dt); else qT0 = 0;   // a fade draws twice: don't judge speed by it
-  drew = true;
+  drew = true; opened ||= !!state.mesh;
   camera.position.set(0, 0.2, view.dist).multiplyScalar(camLens.k); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
   aimLights();
   if (state.wrap) {
