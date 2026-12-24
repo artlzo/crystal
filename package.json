@@ -2,6 +2,7 @@
   "name": "crystal",
   "private": true,
   "version": "1.0.0",
+  "license": "MIT",
   "type": "module",
   "description": "A live 3D material library: a crystal and device frames in twenty-three materials.",
   "scripts": {
