@@ -19,7 +19,7 @@ npm run build      # a static site in dist/
 
 ## Use a crystal in another project
 
-Set it up in the app, press **Copy code**, and paste the result into a file of your React project: it draws the same piece, live. The repo is private, so whatever installs it (your machine, your site's host) needs access to it.
+Set it up in the app, press **Copy code**, and paste the result into a file of your React project: it draws the same piece, live.
 
 `src/components/` has everything as components. `/components.html` shows them all. Give the live ones a height: they fill their box.
 
