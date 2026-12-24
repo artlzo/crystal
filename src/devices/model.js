@@ -46,8 +46,11 @@ function boxUV(g){
 }
 // a flat rounded panel facing +z, with 0..1 texture coordinates
 function panel(w, h, r){
-  const g = new THREE.ShapeGeometry(rrect(w, h, r), 24), p = g.attributes.position, uv = g.attributes.uv;
-  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / w + .5, p.getY(i) / h + .5);
+  const rim = rrect(w, h, r).getPoints(24), pos = [0, 0, 0], uv = [.5, .5], idx = [];
+  rim.forEach((p, i) => { pos.push(p.x, p.y, 0); uv.push(p.x / w + .5, p.y / h + .5); idx.push(0, i + 1, (i + 1) % rim.length + 1); });   // from the middle out: no slivers to leak light
+  const g = new THREE.BufferGeometry();
+  g.setIndex(idx); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(rim.concat(0).flatMap(() => [0, 0, 1]), 3));
   return g;
 }
 
@@ -177,7 +180,8 @@ function createWorkshop(){
   screenMat.onBeforeCompile = sh => { sh.uniforms.uHole = uHole;
     sh.fragmentShader = 'uniform float uHole;\n' + scaleReflections(sh.fragmentShader, '.35').replace('#include <opaque_fragment>', `#include <opaque_fragment>
     gl_FragColor.a = 2.;
-    gl_FragColor *= 1. - uHole * (1. - texture2D(emissiveMap, vEmissiveMapUv).a);`); };
+    float shown = 1. - uHole * (1. - texture2D(emissiveMap, vEmissiveMapUv).a);
+  gl_FragColor = shown > 0. ? gl_FragColor * shown : vec4(0.);`); };
   // a camera lens seen from outside: black glass with a blue-violet coating and a bright inner ring
   const lensTex = (() => { const N = 512, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), m = N / 2;
     const r = g.createRadialGradient(m, m, 0, m, m, m);
@@ -237,8 +241,8 @@ function createWorkshop(){
     return {group:g, bodies, glass:scr};
   }
   // what D's screen shows. image: a picture, instead of the wallpaper; fill: cover the screen, or show all of it;
-  // seed: which wallpaper; clear: nothing at all, see-through
-  function draw(D, {image = null, fill = true, seed = 7, landscape = false, clear = false} = {}){
+  // seed: which wallpaper; now: the time on it; clear: nothing at all, see-through
+  function draw(D, {image = null, fill = true, seed = 7, landscape = false, clear = false, now = new Date()} = {}){
     const S = D.screen, px = 2800 / Math.max(S.w, S.h), W = Math.round(S.w * px), H = Math.round(S.h * px);
     const c = screenTex.image;
     if (c.width !== W || c.height !== H) { c.width = W; c.height = H; screenTex.dispose(); }   // new size: upload a fresh texture
@@ -260,7 +264,7 @@ function createWorkshop(){
     } else {
       g.translate(b, b); wallpaper(g, iw, ih, seeded(seed));
       g.fillStyle = 'rgba(255,255,255,.96)'; g.textAlign = 'center';
-      const now = new Date(), time = now.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}).replace(/\s?[AP]M/i, '');
+      const time = now.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}).replace(/\s?[AP]M/i, '');
       const day = now.toLocaleDateString([], {weekday:'long', month:'long', day:'numeric'});
       if (S.kind === 'laptop') {
         g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, 0, iw, ih * .032);

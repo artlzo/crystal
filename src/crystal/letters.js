@@ -74,6 +74,25 @@ function simplify(pts, eps){                     // Ramer–Douglas–Peucker on
 const area = p => { let s = 0; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; s += a[0] * b[1] - b[0] * a[1]; } return s / 2; };
 const inPoly = (pt, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j];
   if ((a[1] > pt[1]) !== (b[1] > pt[1]) && pt[0] < (b[0] - a[0]) * (pt[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+// the exact distance to the outlines (negative inside), for pixels within `reach` of one. The transform above is off by a
+// fraction of a pixel in steps, which glass shows as stripes along slanted sides
+function distNear(loops, W, H, reach){
+  const D = new Float32Array(W * H).fill(1e10), rows = Array.from({length:H}, () => []);
+  for (const l of loops) for (let i = 0; i < l.length; i++) {
+    const [ax, ay] = l[i], [bx, by] = l[(i + 1) % l.length], dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1e-9;
+    const x0 = Math.max(0, Math.floor(Math.min(ax, bx) - reach)), x1 = Math.min(W - 1, Math.ceil(Math.max(ax, bx) + reach));
+    const y0 = Math.max(0, Math.floor(Math.min(ay, by) - reach)), y1 = Math.min(H - 1, Math.ceil(Math.max(ay, by) + reach));
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L)), ex = ax + t * dx - x, ey = ay + t * dy - y, d = ex * ex + ey * ey;
+      if (d < D[y * W + x]) D[y * W + x] = d;
+    }
+    for (let y = Math.ceil(Math.min(ay, by)); y < Math.max(ay, by); y++) rows[y].push(ax + (y - ay) / dy * dx);   // where each row crosses the outline
+  }
+  for (let y = 0; y < H; y++) { const r = rows[y].sort((a, b) => a - b); let k = 0;
+    for (let x = 0; x < W; x++) { while (k < r.length && r[k] <= x) k++;
+      const i = y * W + x; D[i] = D[i] > reach * reach ? 1e10 : Math.sqrt(D[i]) * (k % 2 ? -1 : 1); } }
+  return D;
+}
 const EM = 2.6;                                  // one letter-height in the scene's units: about a crystal's size
 // any flat drawing as a solid the glass engine can trace. A: how much ink is on each pixel (0 to 1), rows from the top;
 // ppu: pixels per scene unit; leave a margin of empty pixels all round
@@ -103,9 +122,10 @@ function inkData(A, W, H, ppu, {depth, bevel}){
   for (let i = 0; i < W * H; i++) { const a = A[i];
     outer[i] = a === 1 ? 0 : a === 0 ? 1e20 : Math.max(0, .5 - a) ** 2; inner[i] = a === 1 ? 1e20 : a === 0 ? 0 : Math.max(0, a - .5) ** 2; }
   edt(outer, W, H); edt(inner, W, H);
+  const near = distNear([...outers.map(o => o.l), ...outers.flatMap(o => o.holes)], W, H, Math.ceil(.14 * ppu) + 4);   // as far out as the roundest edge
   const half = new Uint16Array(W * H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {          // rows flipped: the texture's first row is the bottom
-    const i = y * W + x; half[(H - 1 - y) * W + x] = THREE.DataUtils.toHalfFloat((Math.sqrt(outer[i]) - Math.sqrt(inner[i])) / ppu);
+    const i = y * W + x; half[(H - 1 - y) * W + x] = THREE.DataUtils.toHalfFloat((near[i] < 1e9 ? near[i] : Math.sqrt(outer[i]) - Math.sqrt(inner[i])) / ppu);
   }
   const tex = new THREE.DataTexture(half, W, H, THREE.RedFormat, THREE.HalfFloatType);
   tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.needsUpdate = true;
@@ -130,4 +150,4 @@ function textData({str, font, depth, bevel, track} = TEXT_DEF){
   return inkData(A, W, H, ppu, {depth, bevel});
 }
 
-export {TEXT_DEF, TEXT_FONTS, fontCss, inkData, textData};
+export {EM, TEXT_DEF, TEXT_FONTS, fontCss, inkData, textData};

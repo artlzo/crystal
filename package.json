@@ -23,8 +23,15 @@
   },
   "exports": {
     "./Crystal": "./src/components/Crystal.js",
+    "./Device": "./src/components/Device.js",
+    "./Background": "./src/components/Background.js",
     "./CrystalStill": "./src/components/CrystalStill.js",
-    "./create-crystal": "./src/components/create-crystal.js"
+    "./DeviceStill": "./src/components/DeviceStill.js",
+    "./WordStill": "./src/components/WordStill.js",
+    "./BackgroundStill": "./src/components/BackgroundStill.js",
+    "./create-crystal": "./src/components/create-crystal.js",
+    "./create-device": "./src/components/create-device.js",
+    "./create-background": "./src/components/create-background.js"
   },
   "peerDependencies": {
     "react": ">=18"

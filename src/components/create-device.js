@@ -16,6 +16,7 @@ const DEFAULTS = {
   screenshot:null,        // the address of a picture, or an <img> or <canvas>; without one, a wallpaper and the time (seed picks which)
   fit:'cover',            // cover: fill the screen; contain: show all of the picture
   clearScreen:false,      // a hole where the screen's picture goes, to put something of your own behind
+  clock:null,             // a Date for the wallpaper to show; left out, the time it is
   landscape:false,        // phone and tablet: on its side
   yaw:null, pitch:null,   // the angle, in radians; left out, one that suits the device
 };
@@ -46,7 +47,7 @@ function createDevice(host, first = {}){
     shadow:() => [box.setFromObject(view.wrap), NO_TURN],
     caustic:() => built.bodies[0].material.transmission > 0 ? 1 : 0,
     wide:() => size.x + size.z * .22,   // a laptop's keyboard sticks out when it turns
-    dispose(){ job++; scrap(); finish.drop(); shop.dispose(); },
+    dispose(){ job++; clearInterval(minute); scrap(); finish.drop(); shop.dispose(); },
   });
   const {api, rig, wrap} = view;
   finish = createFinish(DEVICE_MATERIALS, rig, solidEdges);
@@ -79,11 +80,13 @@ function createDevice(host, first = {}){
         img.src = source;
       } else picture = source || null;
     }
-    const want = [D.name, P.fit, P.seed, P.landscape, P.clearScreen].join();
+    const want = [D.name, P.fit, P.seed, P.landscape, P.clearScreen, +P.clock].join();
     if (want === drawn || waiting) return;
     drawn = want;
-    shop.draw(D, {image:picture, fill:P.fit !== 'contain', seed:P.seed + 6, landscape:P.landscape, clear:P.clearScreen});
+    shop.draw(D, {image:picture, fill:P.fit !== 'contain', seed:P.seed + 6, landscape:P.landscape, clear:P.clearScreen, now:P.clock || new Date()});
   }
+  // keep the wallpaper's clock right
+  const minute = setInterval(() => { if (!picture && !P.clock && !P.clearScreen && view.isSeen()) { drawn = ''; setScreen(); view.wake(); } }, 30000);
   function update(next = {}){
     if (view.isDead()) return;
     takeProps(given, next, DEFAULTS); Object.assign(P, given);
