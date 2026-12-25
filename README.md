@@ -1,9 +1,9 @@
-# Crystal
+# Materia
 
 A live 3D material library built with three.js: a front page and two editors that share one code base.
 
 - **Front page** (`index.html`): all the materials in a grid, live, in different shapes. Drag to turn, click to change the shape.
-- **Crystal editor** (`editor.html`): a crystal in 23 materials and 12 cuts. You can type your own letters, import an SVG and morph between shapes.
+- **Editor** (`editor.html`): a crystal in 23 materials and 12 cuts. You can type your own letters, import an SVG and morph between shapes.
 - **Device frames** (`devices.html`): a phone, tablet or laptop in the same materials, with your own screenshot on the screen.
 
 The Export tab in both editors saves PNG, JPG, MP4, WebM or GIF. Pick the frame (window, 16:9, 1:1, 4:5, 9:16) and resolution; PNG and WebM can have a transparent background. Video and GIFs are drawn frame by frame, so none are dropped.
@@ -22,7 +22,7 @@ npm run build      # a static site in dist/
 
 Set it up in the app, press **Copy code**, and paste the result into a file of your React project: it draws the same piece, live.
 
-`src/components/` has everything as components. `/components.html` shows them all. Give the live ones a height: they fill their box.
+`src/components/` has everything as components, for React or without it. The package is still called `crystal`, after this repo. Give the live ones a height: they fill their box.
 
 ```jsx
 // npm install github:artlzo/crystal
