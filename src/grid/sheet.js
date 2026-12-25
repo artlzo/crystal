@@ -16,7 +16,7 @@ import {createFinish} from '../components/viewer.js';
 
 const HOME = .35, PITCH = .7, SWAP = .16;              // SWAP: seconds to fade a shape out, and the next one in
 let classic;
-const dataFor = S => S.random ? cutData(S) : S.pts || S.round ? S.data ||= cutData(S) : classic ||= loadClassic(CLASSIC_FACES);
+const dataFor = S => S.pts || S.round ? S.data ||= cutData(S) : classic ||= loadClassic(CLASSIC_FACES);
 
 function createSheet(){
   const renderer = new THREE.WebGLRenderer({antialias:false, alpha:true, powerPreference:'high-performance'});

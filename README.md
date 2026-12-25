@@ -2,7 +2,7 @@
 
 A live 3D material library built with three.js: a front page and two editors that share one code base.
 
-- **Front page** (`index.html`): all the materials in a grid, live, in any of the shapes. Drag to turn, click to change the shape.
+- **Front page** (`index.html`): all the materials in a grid, live, in different shapes. Drag to turn, click to change the shape.
 - **Crystal editor** (`editor.html`): a crystal in 23 materials and 12 cuts. You can type your own letters, import an SVG and morph between shapes.
 - **Device frames** (`devices.html`): a phone, tablet or laptop in the same materials, with your own screenshot on the screen.
 
