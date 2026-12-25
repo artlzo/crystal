@@ -3,83 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Crystal material library</title>
-<meta name="description" content="A live 3D crystal in twenty-three materials: drag to turn, change the cut, morph between shapes, light it and grade it.">
+<title>Materia</title>
+<meta name="description" content="Every shape and material, live in 3D: drag to turn, click to change the shape.">
+<!-- the editor used to live here: a link to one of its materials, like /#gold, still gets there -->
+<script>if (/^#[a-z]/.test(location.hash)) location.replace('editor.html' + location.hash);</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&family=Archivo+Black&family=Playfair+Display:wght@900&family=Pacifico&family=Fredoka:wght@700&family=Monoton&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
 </head>
 <body>
-<div class="stage" id="stage">
-  <canvas id="c" aria-label="Interactive 3D crystal. Drag to rotate, pinch or scroll to zoom."></canvas>
-  <div class="load aa-text" data-tone="muted" id="load">Loading crystal</div>
-  <span class="brand aa-text"><i></i>Crystal library</span>
-  <div class="title">
-    <span class="aa-text" data-role="small" data-tone="muted"><b id="mnum">15</b><span id="mcount"></span></span>
-    <h1 class="aa-text" data-role="title" id="mname">Holographic</h1>
-    <p class="aa-text" data-role="small" data-tone="muted" id="mtags">Diffractive / color shift</p>
-  </div>
-  <p class="hint aa-text" data-role="small" data-tone="muted"><span>Drag to turn</span><span>Scroll to zoom</span><span><kbd class="aa-kbd">←</kbd> <kbd class="aa-kbd">→</kbd> materials</span></p>
-</div>
-
-<section class="aa-panel" data-floating data-sections id="panel" aria-label="Controls">
-  <div class="phead">
-    <h2>Crystal</h2>
-    <div class="aa-tabs" role="tablist" aria-label="Panel">
-      <button role="tab" id="tab-design" aria-selected="true" aria-controls="pane-design">Design</button>
-      <button role="tab" id="tab-motion" aria-selected="false" tabindex="-1" aria-controls="pane-motion">Motion</button>
-      <button role="tab" id="tab-fx" aria-selected="false" tabindex="-1" aria-controls="pane-fx">Effects</button>
-      <button role="tab" id="tab-export" aria-selected="false" tabindex="-1" aria-controls="pane-export">Export</button>
-    </div>
-    <button class="aa-icon-btn" data-variant="ghost" id="collapse" aria-expanded="true" aria-label="Hide controls">
-      <i data-icon="sliders-horizontal" aria-hidden="true"></i>
-    </button>
-  </div>
-  <div class="picker">
-    <span class="aa-material-dot" id="swatch"></span>
-    <div class="aa-group" role="group" aria-label="Material">
-      <button class="aa-icon-btn" id="mprev" aria-label="Previous material"><i data-icon="chevron-left" aria-hidden="true"></i></button>
-      <div class="aa-select"><select id="lib" aria-label="Material"></select></div>
-      <button class="aa-icon-btn" id="mnext" aria-label="Next material"><i data-icon="chevron-right" aria-hidden="true"></i></button>
-    </div>
-  </div>
-  <div class="scroll aa-sections" id="pane-design" role="tabpanel" aria-labelledby="tab-design">
-<!-- include design-common.html -->
-    <details class="aa-collapse">
-      <summary>Shape</summary>
-      <div class="aa-collapse-body">
-        <div class="aa-row"><span class="aa-label">Cut</span><div class="aa-select"><select id="shapes" aria-label="Shape"></select></div></div>
-        <div id="textrows" style="display:none">
-          <div class="aa-row"><span class="aa-label">Letters</span><div class="aa-field"><input class="aa-input" type="text" id="txt" maxlength="16" spellcheck="false" autocomplete="off" placeholder="Type here" aria-label="Letters"></div></div>
-          <div class="aa-row"><span class="aa-label">Font</span><div class="aa-select"><select id="font" aria-label="Font"></select></div></div>
-          <div id="textsliders" style="display:contents"></div>
-        </div>
-        <div id="svgrows" style="display:none">
-          <div class="aa-row" title="Which colors in the drawing become solid. The rest is cut away."><span class="aa-label">Solid parts</span><div class="aa-select"><select id="svgkeep" aria-label="Solid parts"><option value="all">Everything</option><option value="dark">Dark colors</option><option value="light">Light colors</option></select></div></div>
-          <div id="svgsliders" style="display:contents"></div>
-        </div>
-        <button class="aa-btn" id="svgimport" title="Or drop an SVG on the page, or paste one">Import SVG</button>
-        <input type="file" id="svgfile" accept=".svg,image/svg+xml" hidden>
-        <button class="aa-btn" id="reroll">New random shape</button>
-      </div>
-    </details>
-  </div>
-  <div class="scroll aa-sections" id="pane-motion" role="tabpanel" aria-labelledby="tab-motion" hidden>
-<!-- include motion-common.html -->
-    <details class="aa-collapse">
-      <summary>Morph</summary>
-      <div class="aa-collapse-body">
-        <div class="aa-row" title="How a new cut arrives: a fade, or the old shape melting into the new one"><span class="aa-label">Change by</span><div class="aa-seg" id="morphon" role="radiogroup" aria-label="Change by"><label><input type="radio" name="morphon" value="fade" checked><span>Fade</span></label><label><input type="radio" name="morphon" value="morph"><span>Morph</span></label></div></div>
-        <div class="aa-row"><span class="aa-label">Auto morph</span><label class="aa-switch"><input type="checkbox" role="switch" id="morphauto" aria-label="Auto morph"><span class="aa-switch-track"></span></label></div>
-        <div class="aa-progress cyc" data-size="sm" id="mcyc" aria-hidden="true"></div>
-        <div id="morphrows" style="display:contents"></div>
-      </div>
-    </details>
-  </div>
-<!-- include pane-fx.html -->
-<!-- include pane-export.html -->
-</section>
-<div class="drop"><div class="aa-drop" data-over><i data-icon="image-up" aria-hidden="true"></i><b>Drop to make it a crystal</b></div></div>
-<script type="module" src="/src/crystal/main.js"></script>
+<header class="top">
+  <h1><a href="./">Materia</a></h1>
+  <nav aria-label="Main"><a href="editor.html">Editor</a></nav>
+</header>
+<main class="grid" id="grid"></main>
+<p id="sorry" hidden>This browser could not start 3D graphics.</p>
+<script type="module" src="/src/grid/main.js"></script>
 </body>
 </html>

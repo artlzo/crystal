@@ -40,7 +40,8 @@ const fit = (exporting = false) => {
   if (exporting || state.output) camera.clearViewOffset(); else camera.setViewOffset(w * k, h * k, dx - w * (1 - k) / 2, dy - h * (1 - k) / 2, w, h);   // an export is centered
   camera.updateProjectionMatrix();
 };
-const ro = new ResizeObserver(() => fit()); ro.observe(stage);
+// a new size empties the canvas, so it is drawn again before the browser gets to show it
+const ro = new ResizeObserver(() => { fit(); if (state.mesh && !state.output) drawFrame(now(), 0); }); ro.observe(stage);
 let qT0 = 0, qN = 0, qSum = 0, qGood = 0, qBad = 0;
 function setPR(v){ state.pr = v; renderer.setPixelRatio(state.pr); composer.setPixelRatio(state.pr); setSamples(); fit(); qT0 = 0; }
 let vsync = 1 / 60;

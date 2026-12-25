@@ -256,8 +256,11 @@ function createViewer(host, P, {kind, cameraY = .2, threshold = .85, ...obj}){
   };
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(ev, letGo);
 
-  const sizes = new ResizeObserver(fit); sizes.observe(host);
-  const seen = new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; if (onScreen) wake(); }); seen.observe(host);
+  // a new size empties the canvas, so it is drawn again before the browser gets to show it. Out of sight, that can wait
+  let stale = false;
+  function resized(){ stale = !onScreen; if (stale) return; fit(); if (raf) { cancelAnimationFrame(raf); tick(last); } }
+  const sizes = new ResizeObserver(resized); sizes.observe(host);
+  const seen = new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; if (onScreen) { if (stale) resized(); wake(); } }); seen.observe(host);
   calm.addEventListener('change', wake);
 
   // the still picture's camera and pose, then back to the live one

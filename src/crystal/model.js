@@ -18,7 +18,9 @@ loadClassic(PLANES).then(data => {
   SHAPES[0].data = data;
   state.wrap = new THREE.Group(); scene.add(state.wrap);
   state.mesh = new THREE.Mesh(); state.wrap.add(state.mesh);
-  setShape(SHAPES[0]);
+  // ?shape=shard: the front page's Edit links
+  const asked = new URLSearchParams(location.search).get('shape');
+  setShape(SHAPES.find(S => !S.text && slug(S) === asked) || SHAPES[0]);
   $('load').remove();
   show(fromHash() || MATERIALS[14]);
   setTimeout(warmUp, 1500);

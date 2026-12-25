@@ -1,11 +1,12 @@
-# Crystal
+# Materia
 
-A live 3D material library built with three.js: two pages that share one code base.
+A live 3D material library built with three.js: a front page and two editors that share one code base.
 
-- **Crystal library** (`index.html`): a crystal in 23 materials and 12 cuts. You can type your own letters, import an SVG and morph between shapes.
+- **Front page** (`index.html`): all the materials in a grid, live, in different shapes. Drag to turn, click to change the shape.
+- **Editor** (`editor.html`): a crystal in 23 materials and 12 cuts. You can type your own letters, import an SVG and morph between shapes.
 - **Device frames** (`devices.html`): a phone, tablet or laptop in the same materials, with your own screenshot on the screen.
 
-The Export tab on both pages saves PNG, JPG, MP4, WebM or GIF. Pick the frame (window, 16:9, 1:1, 4:5, 9:16) and resolution; PNG and WebM can have a transparent background. Video and GIFs are drawn frame by frame, so none are dropped.
+The Export tab in both editors saves PNG, JPG, MP4, WebM or GIF. Pick the frame (window, 16:9, 1:1, 4:5, 9:16) and resolution; PNG and WebM can have a transparent background. Video and GIFs are drawn frame by frame, so none are dropped.
 
 To turn an SVG into a crystal, use Import SVG under Shape, drop the file on the page, or paste it. "Solid parts" picks which colors become solid, for logos on a background. Text in an SVG should be converted to outlines first, or it is drawn in a system font.
 
@@ -13,7 +14,7 @@ To turn an SVG into a crystal, use Import SVG under Shape, drop the file on the 
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173 (crystal) and /devices.html
+npm run dev        # http://localhost:5173 (the grid), /editor.html and /devices.html
 npm run build      # a static site in dist/
 ```
 
@@ -21,7 +22,7 @@ npm run build      # a static site in dist/
 
 Set it up in the app, press **Copy code**, and paste the result into a file of your React project: it draws the same piece, live.
 
-`src/components/` has everything as components. `/components.html` shows them all. Give the live ones a height: they fill their box.
+`src/components/` has everything as components, for React or without it. The package is still called `crystal`, after this repo. Give the live ones a height: they fill their box.
 
 ```jsx
 // npm install github:artlzo/crystal
@@ -59,11 +60,13 @@ Each live component uses one WebGL canvas, and browsers allow about 16 on a page
 ## How it's organized
 
 ```
-index.html, devices.html   the two pages (markup they share lives in src/partials/)
+index.html                 the front page
+editor.html, devices.html  the two editors (markup they share lives in src/partials/)
 src/core/                  the shared app: renderer, backgrounds, effects, lighting, panel, turntable, render loop, export
 src/materials/             the 23 materials: the glass engine, soap film, plastic, PBR solids and their patterns
 src/crystal/               crystal page only: shapes, your letters, your SVG, morphing, the Blender model
 src/devices/               devices page only: device models, screen, material swaps for rounded bodies
+src/grid/                  the front page: one 3D canvas that draws every crystal in the grid
 src/components/            crystal, device and background as live components
 src/aa/                    the UI kit, aa-controls: copied in, not edited here
 src/styles/                CSS that lays the kit's controls out
