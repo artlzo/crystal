@@ -2,6 +2,7 @@
 import {page, state} from './state.js';
 import {$} from './util.js';
 import {toast} from './save.js';
+import {write} from './code.js';
 import {LIGHTU} from './uniforms.js';
 import {LDEF} from './light-rig.js';
 import {BACKDROPS, BGP} from './backdrop.js';
@@ -56,33 +57,6 @@ function describe(){
   if (state.backdrop.id && !near(BGP.uSeed.value, BG_SEED)) seed.background = BGP.uSeed.value;
   if (any(seed)) P.seed = seed;
   return {name, props:P, art, note};
-}
-
-// ---------- as code
-const key = k => /^[a-z_$][\w$]*$/i.test(k) ? k : `'${k}'`;
-function value(v, art){
-  if (v?.art) return art;
-  if (typeof v === 'number') return String(+v.toFixed(3));
-  if (typeof v === 'string') return `'${v.replace(/[\\']/g, '\\$&').replace(/\n/g, '\\n')}'`;
-  if (Array.isArray(v)) return `[${v.map(x => value(x, art)).join(', ')}]`;
-  if (v && typeof v === 'object') return `{${Object.entries(v).map(([k, x]) => `${key(k)}: ${value(x, art)}`).join(', ')}}`;
-  return String(v);
-}
-const attribute = ([k, v]) => v === true ? k : typeof v === 'string' && !/["\\&\n]/.test(v) ? `${k}="${v}"` : `${k}={${value(v, 'drawing')}}`;
-function write({name, props, art, note}){
-  const lines = Object.entries({...props, style:{height:480}}).map(attribute);
-  return `// Once: npm install github:artlzo/crystal
-import {${name}} from 'crystal/${name}';
-${art ? `\nconst drawing = \`${art.trim().replace(/[\\`]|\$\{/g, '\\$&')}\`;\n` : ''}
-${note ? `// ${note}\n` : ''}// To let your page show through behind it, take out background
-export default function My${name}() {
-  return (
-    <${name}
-${lines.map(l => '      ' + l).join('\n')}
-    />
-  );
-}
-`;
 }
 
 $('copycode').addEventListener('click', async () => {

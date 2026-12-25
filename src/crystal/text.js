@@ -69,6 +69,14 @@ const TCTL = [
   {k:'track', label:'Letter spacing', min:-.08, max:.3, step:.005, fmt:v => Math.round(v * 100)},
 ];
 $('textsliders').innerHTML = TCTL.map(c => sliderRow({...c, id:'t-' + c.k})).join('');
+// letters from elsewhere in place of yours, which stay remembered until you change something
+function showText(want){
+  Object.assign(TEXT, TEXT_DEF, want);
+  $('txt').value = TEXT.str; showFont();
+  for (const c of TCTL) setTextOpt(c.k, TEXT[c.k], true);
+  setShape(TEXT_SHAPE);
+  document.fonts.load(fontCss(TEXT.font, 200), TEXT.str).then(() => { TEXT_SHAPE.dirty = true; if (state.shape === TEXT_SHAPE) { setShape(TEXT_SHAPE); wake(); } }, () => {});
+}
 function setTextOpt(k, v, quiet){
   const c = TCTL.find(x => x.k === k), row = $('t-' + k);
   TEXT[k] = +v; showSlider(row, v, c.fmt ? c.fmt(+v) : (+v).toFixed(2));
@@ -79,4 +87,4 @@ for (const c of TCTL) {
   setTextOpt(c.k, TEXT[c.k], true);
 }
 
-export {TEXT, TEXT_FONTS, buildShape, fontCss, prepShapes, setShape};
+export {TEXT, TEXT_FONTS, buildShape, fontCss, prepShapes, setShape, showText};

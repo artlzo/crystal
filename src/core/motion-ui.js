@@ -25,3 +25,11 @@ for (const c of MCTL) {
   setMotion(c.k, motion[c.k], true);   // the saved values: no side effects
 }
 $('reset').addEventListener('click', goHome);
+// motion from elsewhere in place of yours, which stays remembered until you move a slider
+function showMotion({spin, rpm, float}){
+  view.spin = $('spin').checked = spin;
+  Object.assign(motion, {rpm:rpm || MOTION_DEF.rpm, float});
+  for (const c of MCTL) showSlider($('m-' + c.k), motion[c.k], c.fmt ? c.fmt(motion[c.k]) : (+motion[c.k]).toFixed(2));
+}
+
+export {showMotion};

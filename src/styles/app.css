@@ -17,6 +17,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .stage[data-aa-theme=light]{--aa-content-secondary:var(--aa-content-primary)}   /* gray text gets lost on a colored scene */
 .brand,.title,.hint{position:absolute;left:var(--aa-space-5);pointer-events:none;transition:color var(--aa-motion-base)}
 .brand{top:var(--aa-space-5);display:flex;align-items:center;gap:var(--aa-space-2);font-weight:var(--aa-font-weight-medium)}
+.brand{pointer-events:auto;text-decoration:none}   /* the way back to the gallery */
 .brand i{width:10px;height:10px;border-radius:3px;background:linear-gradient(90deg,#c21bd0,#ff2d6f,#ff7a1a,#ffd21a,#45e07a,#18b8ff,#2f6bff)}
 .title{bottom:56px;display:grid;gap:var(--aa-space-1);max-width:min(460px,calc(100% - 380px))}
 .title b{font-weight:var(--aa-font-weight-medium);color:var(--aa-content-primary)}
@@ -68,8 +69,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
   .phead .aa-tabs,.phead [role=tab],#panel .scroll{flex:1}
   .scroll{overscroll-behavior:contain;align-content:start}
   body:not(.exporting) #panel:is(.min,:has(#pane-export[hidden])) .foot{display:none}
-  .brand,.hint,body:has(#panel:not(.min)) .title{display:none}
-  .title{left:var(--aa-space-4);top:var(--aa-space-4);bottom:auto;max-width:calc(100% - 32px)}
+  .brand{top:max(var(--aa-space-4),env(safe-area-inset-top));left:var(--aa-space-4)}
+  .hint,body:has(#panel:not(.min)) .title{display:none}
+  .title{left:var(--aa-space-4);top:48px;bottom:auto;max-width:calc(100% - 32px)}
   .aa-toasts{top:var(--aa-space-4);bottom:auto}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
