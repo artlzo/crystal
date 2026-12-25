@@ -23,7 +23,10 @@ canvas.up{opacity:1}
 figcaption{display:flex;align-items:baseline;gap:8px;padding:0 16px 6px}
 figcaption b{font-weight:500}
 figcaption span,figcaption a{color:var(--aa-content-secondary)}
-figcaption a{margin:0 -8px 0 auto;padding:10px 8px}
+figcaption a{display:inline-flex;align-items:center;gap:5px;margin:0 -8px 0 auto;padding:10px 8px}
+figcaption svg{width:13px;height:13px}
+/* Edit shows up on hover; touch screens have none, so there it stays */
+@media(hover:hover){figcaption a{opacity:0;transition:opacity .15s}figure:hover a,figure:focus-within a{opacity:1}}
 #sorry{padding:0 var(--side)}
 @media(max-width:560px){.grid{grid-template-columns:1fr 1fr}figcaption{flex-wrap:wrap;gap:0 8px;padding:0 12px 4px}figcaption b{width:100%}nav{gap:16px}}
 @media(prefers-reduced-motion:reduce){canvas{transition:none}}

@@ -34,21 +34,27 @@ function createSheet(){
   });
   const calm = matchMedia('(prefers-reduced-motion: reduce)'), items = [], inverse = new THREE.Matrix4();
 
-  // ---------- size: all the crystals are equally large. Sharper than the screen where the machine keeps up
-  let pr = 2, side = 0, last = 0, raf = 0, beat = {n:0, sum:0};
+  // ---------- size: all the crystals are equally large. Sharper than the screen where the machine keeps up.
+  // While the window is being resized the browser stretches the pictures it has; they are redrawn at the new size once it rests
+  let pr = 2, side = 0, last = 0, raf = 0, beat = {n:0, sum:0}, resting = 0;
+  function resized(){
+    clearTimeout(resting);
+    if (!side) return resize();
+    resting = setTimeout(() => { resting = 0; pr = 2; resize(); }, 150);
+  }
   function resize(){
-    const w = Math.round(items[0]?.canvas.clientWidth || 0);
-    if (!w) return;
-    side = Math.round(w * pr);
+    const w = items[0].canvas.clientWidth, want = Math.ceil(w * pr / 64) * 64;   // in steps, so a small change needs nothing new
+    if (!w || want === side) return;
+    side = want; beat = {n:0, sum:0};
     renderer.setPixelRatio(1); post.composer.setPixelRatio(1); post.setSamples(4);
     renderer.setSize(side, side, false); post.composer.setSize(side, side); post.bloom.setSize(960, 960);
-    grain.uPR.value = pr; grain.uTexel.value.set(1 / side, 1 / side);
+    grain.uPR.value = side / w; grain.uTexel.value.set(1 / side, 1 / side);
     camera.updateProjectionMatrix(); camera.updateMatrixWorld();
-    for (const c of items) { c.canvas.width = c.canvas.height = side; c.dirty = true; }
+    for (const c of items) c.dirty = true;
     wake();
   }
   function pace(dt){
-    if (dt > .25 || dt <= 0) return;                   // the tab was away
+    if (resting || dt > .25 || dt <= 0) return;        // not a frame time to judge by: mid-resize, or the tab was away
     beat.n++; beat.sum += dt;
     if (beat.n < 30) return;
     const slow = beat.sum / beat.n > 1 / 45; beat = {n:0, sum:0};
@@ -72,6 +78,7 @@ function createSheet(){
     }
     rig.BGU.uRes.value.set(side, side);
     post.composer.render(0);
+    if (c.canvas.width !== side) c.canvas.width = c.canvas.height = side;   // empties it, so only right before filling it
     c.g.globalCompositeOperation = 'copy'; c.g.globalAlpha = 1 - c.gone;
     c.g.drawImage(renderer.domElement, 0, 0);
     scene.remove(wrap);
@@ -131,7 +138,7 @@ function createSheet(){
     return c.setShape(shape), c;
   }
   const see = new IntersectionObserver(list => { for (const e of list) { const c = items.find(c => c.canvas === e.target); c.seen = e.isIntersecting; c.dirty = true; } wake(); }, {rootMargin:'80px'});
-  const sizes = new ResizeObserver(resize);
+  const sizes = new ResizeObserver(resized);
   calm.addEventListener('change', wake);
 
   // drag to turn. c.dragged tells a click that it was the end of a drag
