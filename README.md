@@ -84,3 +84,7 @@ How the parts connect:
 
 - **`src/core/state.js`** holds what several parts share (the current material, the object on screen) and a `page` object. Each page fills `page` in to say what differs: how to paint the object, where its shadow falls, its starting view.
 - **Load order matters.** Each page's `main.js` imports its `config.js` first, then `src/core/app.js` (the shared parts, in order), then its own parts.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
