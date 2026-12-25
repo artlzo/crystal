@@ -70,11 +70,5 @@ $('fxmenu').addEventListener('click', ev => {
 });
 document.addEventListener('click', ev => { if (!ev.target.closest('#fxadding')) { $('fxmenu').hidden = true; $('fxadd').setAttribute('aria-expanded', false); } });
 renderFx(); applyFx();
-// a look and effects from elsewhere in place of yours, which stay remembered until you change something. want: {type: {uniform: value}}
-function setFx(look, want){
-  fx.look = look; fx.stack = [fresh('adjust')];
-  for (const [t, v] of Object.entries(want)) { if (t !== 'adjust') fx.stack.push(fresh(t)); Object.assign(fx.stack.find(e => e.t === t).v, v); }
-  renderFx(); applyFx();
-}
 
-export {fx, setFx};
+export {fx};

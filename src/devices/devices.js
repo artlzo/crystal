@@ -12,7 +12,6 @@ import {MATERIALS, slug} from '../materials/library.js';
 import {DEVICES, createWorkshop} from './model.js';
 import {warmUp} from '../core/loop.js';
 import {onSeg, showSeg} from '../core/rows.js';
-import {openPiece} from '../core/open-piece.js';
 
 let device, bodies = [];
 const devBox = new THREE.Box3(), NO_TURN = new THREE.Matrix4();
@@ -99,9 +98,6 @@ page.fileName = () => `${device.name}-${slug(state.current)}`.toLowerCase();
 bloom.threshold = 1.02;
 setDevice(DEVICES[0]);
 $('load').remove();
-if (!openPiece((P, seed) => {
-  landscape = !!P.landscape; if (seed.wallpaper != null) wallSeed = seed.wallpaper;
-  setDevice(DEVICES.find(D => slug(D) === P.type));
-})) show(fromHash() || MATERIALS[15]);
+show(fromHash() || MATERIALS[15]);
 setTimeout(warmUp, 1500);
 setInterval(() => { if (!userImage) drawScreen(); }, 30000);   // keep the clock on the wallpaper current

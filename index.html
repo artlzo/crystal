@@ -1,62 +1,24 @@
 <!DOCTYPE html>
-<html lang="en" data-aa-theme="light" data-aa-style="line" data-aa-density="regular">
+<html lang="en" data-aa-theme="dark" data-aa-style="line" data-aa-density="regular">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Crystal</title>
-<meta name="description" content="A gallery of live 3D crystals, letters and devices. Open a piece to turn it, change it in the editor or copy its code.">
-<meta property="og:title" content="Crystal">
-<meta property="og:description" content="A gallery of live 3D crystals, letters and devices.">
-<meta property="og:image" content="https://crystal.liranzo.art/share.jpg">
-<meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="Every shape and material, live in 3D: drag to turn, click to change the shape.">
 <!-- the editor used to live here: a link to one of its materials, like /#gold, still gets there -->
 <script>if (/^#[a-z]/.test(location.hash)) location.replace('editor.html' + location.hash);</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="./"><i></i>Crystal</a>
-  <nav aria-label="Main">
-    <a href="editor.html">Editor</a>
-    <a href="devices.html">Devices</a>
-    <a href="components.html">Components</a>
-  </nav>
+  <h1><a href="./"><i></i>Crystal</a></h1>
+  <nav aria-label="Main"><a href="editor.html">Editor</a><a href="devices.html">Devices</a><a href="components.html">Components</a></nav>
 </header>
-<main>
-  <div class="intro">
-    <h1>Crystals, letters and devices, all in live 3D.</h1>
-    <div class="aa-seg" id="kinds" role="radiogroup" aria-label="Show">
-      <label><input type="radio" name="kind" value="all" checked><span>All</span></label>
-      <label><input type="radio" name="kind" value="crystals"><span>Crystals</span></label>
-      <label><input type="radio" name="kind" value="letters"><span>Letters</span></label>
-      <label><input type="radio" name="kind" value="devices"><span>Devices</span></label>
-    </div>
-  </div>
-  <div class="wall" id="wall"></div>
-  <section class="yours">
-    <h2>Hang your own.</h2>
-    <p>Pick a cut, type a word or drop in an SVG, then choose from 23 materials. Save it as a picture or a video, or take the code.</p>
-    <a class="aa-btn" data-variant="primary" data-size="lg" href="editor.html">Open the editor</a>
-  </section>
-</main>
-
-<dialog class="room" id="room" aria-labelledby="rtitle">
-  <div class="scene" id="scene"></div>
-  <button class="aa-icon-btn" id="rclose" aria-label="Back to the gallery"><i data-icon="x" aria-hidden="true"></i></button>
-  <div class="plate">
-    <div class="words"><h2 id="rtitle"></h2><p id="rabout"></p></div>
-    <div class="acts">
-      <a class="aa-btn" data-variant="primary" id="redit">Open in editor</a>
-      <button class="aa-btn" id="rcopy"><i data-icon="copy" aria-hidden="true"></i>Copy code</button>
-      <div class="aa-group" role="group" aria-label="Other pieces">
-        <button class="aa-icon-btn" id="rprev" aria-label="Previous piece"><i data-icon="chevron-left" aria-hidden="true"></i></button>
-        <button class="aa-icon-btn" id="rnext" aria-label="Next piece"><i data-icon="chevron-right" aria-hidden="true"></i></button>
-      </div>
-    </div>
-  </div>
-</dialog>
-<script type="module" src="/src/gallery/main.js"></script>
+<div class="bar"><div class="aa-seg" id="shapes" role="radiogroup" aria-label="Shape"></div></div>
+<main class="grid" id="grid"></main>
+<p id="sorry" hidden>This browser could not start 3D graphics.</p>
+<script type="module" src="/src/grid/main.js"></script>
 </body>
 </html>

@@ -91,4 +91,4 @@ function aimLights(){
 }
 lightFamily(false);
 
-export {LCTL, LSET, aimLights, camLens, glideLights, lightFamily, setLight};
+export {LCTL, LSET, aimLights, camLens, glideLights, lightFamily};

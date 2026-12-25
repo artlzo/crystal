@@ -1,8 +1,8 @@
 # Crystal
 
-A live 3D material library built with three.js: a gallery and two editors that share one code base.
+A live 3D material library built with three.js: a front page and two editors that share one code base.
 
-- **Gallery** (`index.html`): finished pieces on a wall. Open one to turn it live, open it in the editor or copy its code.
+- **Front page** (`index.html`): all the materials in a grid, live, in any of the shapes. Drag to turn, click to change the shape.
 - **Crystal editor** (`editor.html`): a crystal in 23 materials and 12 cuts. You can type your own letters, import an SVG and morph between shapes.
 - **Device frames** (`devices.html`): a phone, tablet or laptop in the same materials, with your own screenshot on the screen.
 
@@ -14,13 +14,9 @@ To turn an SVG into a crystal, use Import SVG under Shape, drop the file on the 
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173 (gallery), /editor.html and /devices.html
+npm run dev        # http://localhost:5173 (the grid), /editor.html and /devices.html
 npm run build      # a static site in dist/
 ```
-
-## Change what hangs in the gallery
-
-The pieces are a list in `src/gallery/pieces.js`, each with a title and the component's own props, so what Copy code gives you can go straight in. Then draw its picture: `npm run pictures -- its-id` (needs Playwright; without an id it draws them all). The wall shows these pictures and loads 3D only for the piece you point at or open.
 
 ## Use a crystal in another project
 
@@ -64,17 +60,16 @@ Each live component uses one WebGL canvas, and browsers allow about 16 on a page
 ## How it's organized
 
 ```
-index.html                 the gallery
+index.html                 the front page
 editor.html, devices.html  the two editors (markup they share lives in src/partials/)
 src/core/                  the shared app: renderer, backgrounds, effects, lighting, panel, turntable, render loop, export
 src/materials/             the 23 materials: the glass engine, soap film, plastic, PBR solids and their patterns
 src/crystal/               crystal page only: shapes, your letters, your SVG, morphing, the Blender model
 src/devices/               devices page only: device models, screen, material swaps for rounded bodies
-src/gallery/               the gallery: its pieces, their pictures, the page
+src/grid/                  the front page: one 3D canvas that draws every crystal in the grid
 src/components/            crystal, device and background as live components
 src/aa/                    the UI kit, aa-controls: copied in, not edited here
 src/styles/                CSS that lays the kit's controls out
-tools/                     draws the gallery's pictures
 blender/                   the Blender source and the script that exports the crystal to src/crystal/
 ```
 

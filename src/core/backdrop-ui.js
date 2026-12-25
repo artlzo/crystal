@@ -40,5 +40,3 @@ $('bgshuffle').addEventListener('click', () => {
   clearTimeout(studioTimer); studioTimer = setTimeout(() => buildStudio(state.backdrop), 60);
 });
 setBackdrop(BACKDROPS[0]);
-
-export {setBackdrop};
