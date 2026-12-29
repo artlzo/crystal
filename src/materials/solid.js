@@ -234,25 +234,56 @@ const PATTERNS = {
     r = 1. + v * .3;
     return col;
   }`,
-  // leather: pebbled grain from two layers of 3D cells; creases are the cell borders,
-  // the cell tops are a little worn and lighter. Continuous through the crystal, so no seams at edges.
-  12: `vec3 proc(vec3 p, inout float r, inout float h){
-    vec3 q = p * uScale * 16. + uSeed;
-    q += .6 * vec3(snoise3(q * .12), snoise3(q * .12 + 3.), snoise3(q * .12 + 6.));   // organic, not a grid
-    vec3 qs = q * vec3(1., 1.35, 1.);
-    float c1 = min(crackle3(qs), crackle3(qs * .55 + 11.) * 1.4), c2 = crackle3(qs * 2.3 + 7.);   // mixed cell sizes
-    float crease = 1. - smoothstep(0., .1, c1);
-    float fine = 1. - smoothstep(0., .1, c2);
-    float dome = smoothstep(0., .45, c1);
-    float mott = fbm3(p * uScale * 1.6 + uSeed + 5.) * .5 + .5;
-    vec3 tan = vec3(.38, .17, .055), cognac = vec3(.2, .068, .022), dark = vec3(.06, .025, .012);
-    vec3 base = uFlow < 1. ? mix(tan, cognac, uFlow) : mix(cognac, dark, uFlow - 1.);
-    vec3 col = base * (.82 + .3 * mott);
-    col = mix(col, col * 1.28, dome * uVein * .6);                 // worn, lighter tops
-    col = mix(col, col * .62, clamp(crease * .7 + fine * .25, 0., 1.));
-    col *= 1. + .25 * smoothstep(.06, .14, c1) * (1. - smoothstep(.14, .3, c1));   // light catches the crease rims
-    h = dome * .8 - crease * .6 - fine * .25;
-    r = 1. - dome * .18 * uVein + crease * .2;
+  // leather: rounded pebbles of mixed sizes, parted by fine creases that come and go, over soft folds.
+  // The cells also return their slope, so the relief stays smooth up close, and fades before it gets too fine to draw.
+  12: `vec4 cells(vec3 p){                        // x: distance to the crease, yzw: its slope
+    vec3 i = floor(p), f = fract(p), r1 = vec3(1.), r2 = vec3(1.);
+    float d1 = 8., d2 = 8.;
+    for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++){
+      vec3 g = vec3(float(x), float(y), float(z));
+      vec3 r = g + .15 + .7 * n_hash33(i + g) - f;
+      float d = dot(r, r);
+      if (d < d1) { d2 = d1; r2 = r1; d1 = d; r1 = r; } else if (d < d2) { d2 = d; r2 = r; }
+    }
+    d1 = sqrt(d1); d2 = sqrt(d2);
+    return vec4(d2 - d1, r1 / max(d1, 1e-3) - r2 / max(d2, 1e-3));
+  }
+  // a pebble's profile: x: height (0 in the crease, 1 on top), y: how steep it is there
+  vec2 pebble(float d, float w){
+    float e = sqrt(d * d + .0016), t = clamp(e / w, 0., 1.), k = 1. - t;
+    return vec2(1. - k * k * k, 3. * k * k / w * d / e);
+  }
+  vec3 proc(vec3 p, inout float r, inout float h){
+    vec3 s = p * uScale + uSeed;
+    // folds: round ridges with tight valleys, bent by slow noise and flattening out in places
+    vec3 w = s * 1.05 + .7 * vec3(snoise3(s * .4), snoise3(s * .4 + 3.), snoise3(s * .4 + 7.));
+    float a = sin(w.y * 1.7 + w.x * 2.3 + 1.3 * snoise3(w * .5 + 2.));
+    float ridge = sqrt(a * a + .02), calm = smoothstep(-.5, .5, snoise3(s * .45 + 20.));
+    float fold = ridge * calm * uFold;
+    float valley = (1. - smoothstep(.14, .65, ridge)) * calm * min(uFold, 1.);
+    pFold = fold * .32;
+
+    vec3 q = p * uScale * 38.;
+    float px = length(fwidth(q));                                  // pebbles per pixel
+    q += uSeed;
+    q += .26 * vec3(snoise3(q * .75), snoise3(q * .75 + 3.), snoise3(q * .75 + 6.));   // curved outlines, not shards
+    vec3 st = vec3(1., 1.25, 1.);                                  // a little wider than tall, as hide stretches
+    vec4 c1 = cells(q * st), c2 = cells(q * st * 2.1 + 7.);
+    vec2 big = pebble(c1.x, .5), small = pebble(c2.x, .5);
+    float deep = .4 + .6 * smoothstep(-.6, .5, snoise3(s * 2.6 + 11.));   // creases fade, so neighbours run together
+    float mix2 = .22 + .3 * smoothstep(-.1, .7, snoise3(s * 1.5 + 31.));  // patches of finer grain
+    float f1 = 1. - smoothstep(.28, .75, px), f2 = 1. - smoothstep(.12, .35, px);
+    pGrad = (big.y * c1.yzw * deep * f1 + small.y * c2.yzw * mix2 * f2) * st * 38. * uScale;
+    float crease = (1. - big.x) * deep * f1, fine = (1. - small.x) * mix2 * f2;
+
+    float mott = fbm3(s * 1.3 + 5.);
+    vec3 tan = vec3(.25, .125, .062), brown = vec3(.062, .0245, .013), dark = vec3(.014, .0095, .008);
+    vec3 col = uFlow < 1. ? mix(tan, brown, uFlow) : mix(brown, dark, uFlow - 1.);
+    col *= 1. + .3 * mott;
+    col = mix(col, col * vec3(1.75, 1.55, 1.3), clamp(crease * .8 + fine * .5, 0., 1.) * uVein * .7);   // the dye is thinner in the creases
+    col = mix(col, col * vec3(1.35, 1.3, 1.25), smoothstep(.75, 1., ridge) * calm * min(uFold, 1.) * uVein * .5);   // rubbed lighter on the ridges
+    col *= 1. - .6 * valley;
+    r = 1. + crease * .5 + fine * .25 + .12 * mott + valley * .4 + .3 * smoothstep(.15, .6, px);   // grain too fine to draw still dulls the shine
     return col;
   }`,
   // rubble pavement: irregular stones set in glossy mortar. Stones are 3D cells with chipped,
@@ -348,7 +379,7 @@ const scaleReflections = (frag, expr) => frag.replace('#include <envmap_physical
 
 function procMaterial(o, kind, set){
   const m = new THREE.MeshPhysicalMaterial(o);
-  const u = m.userData.u = {uVein:{value:1}, uScale:{value:1}, uSeed:{value:Math.random() * 60}, uBump:{value:0}, uSmudge:{value:0.06}, uFlow:{value:1}, uCoatBump:{value:0}};
+  const u = m.userData.u = {uVein:{value:1}, uScale:{value:1}, uSeed:{value:Math.random() * 60}, uBump:{value:0}, uSmudge:{value:0.06}, uFlow:{value:1}, uCoatBump:{value:0}, uFold:{value:0}};
   for (const k in set) u[k].value = set[k];
   const env0 = m.envMapIntensity;                       // the Reflection slider, relative to the preset
   u.uEnv = {get value(){ return m.envMapIntensity / env0; }};
@@ -358,7 +389,7 @@ function procMaterial(o, kind, set){
     sh.vertexShader = 'varying vec3 vObjPos;\nattribute vec2 uvB;\nuniform vec4 uMorph;\n' + sh.vertexShader
       .replace('#include <uv_vertex>', 'vec2 uvMid = mix(uv, uvB, uMorph.x);\n#define uv uvMid\n#include <uv_vertex>\n#undef uv')
       .replace('#include <morphtarget_vertex>', '#include <morphtarget_vertex>\n  vObjPos = transformed;');
-    sh.fragmentShader = 'varying vec3 vObjPos;\nuniform float uVein, uScale, uSeed, uBump, uSmudge, uFlow, uCoatBump, uEnv;\nfloat pFilm = -1.;\nvec3 pEmit = vec3(0.);\n' + NOISE_GLSL + '\n' + PATTERNS[kind] +
+    sh.fragmentShader = 'varying vec3 vObjPos;\nuniform float uVein, uScale, uSeed, uBump, uSmudge, uFlow, uCoatBump, uFold, uEnv;\nfloat pFilm = -1., pFold = 0.;\nvec3 pGrad = vec3(0.);\nvec3 pEmit = vec3(0.);\n' + NOISE_GLSL + '\n' + PATTERNS[kind] +
       (PATTERNS[kind].includes('procLate') ? '' : '\nvoid procLate(inout vec3 c, vec3 n, vec3 v){}') + '\n' +
       scaleReflections(sh.fragmentShader, 'uEnv')
       .replace('#include <map_fragment>', `#include <map_fragment>
@@ -373,8 +404,8 @@ function procMaterial(o, kind, set){
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
   roughnessFactor = clamp(roughnessFactor * pR + uSmudge * smoothstep(.15, .75, fbm3(vObjPos * 1.4 + uSeed) * .5 + .5), .02, 1.);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-  if (uBump > 0.) {                       // relief from the pattern's height
-    vec2 dH = vec2(dFdx(pH), dFdy(pH)) * uBump;
+  if (uBump + uFold > 0.) {               // relief from the pattern's height; pGrad: the slope, from patterns that know it
+    vec2 dH = vec2(dFdx(pH) + dot(pGrad, dFdx(vObjPos)), dFdy(pH) + dot(pGrad, dFdy(vObjPos))) * uBump + vec2(dFdx(pFold), dFdy(pFold));
     vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
     vec3 R1 = cross(sy, normal), R2 = cross(normal, sx);
     float det = dot(sx, R1) * faceDirection;
