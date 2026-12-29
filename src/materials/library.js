@@ -80,7 +80,7 @@ const MATERIALS = [
   {n:'19', name:'Leather', tags:'Full-grain leather<br>Pebbled / supple', proc:true,
    make:() => phys({color:0xffffff, metalness:0, roughness:0.4, specularIntensity:0.7, clearcoat:0.5, clearcoatRoughness:0.24},
      12, {uScale:1, uFlow:1, uVein:1, uBump:0.003, uFold:0.9, uCoatBump:0.7, uSmudge:0.05}),
-   controls:[C('Dye', '#402c21', '#402c21'), Q('uFlow', 'Tone (tan to dark)', 0, 2, 0.01), Q('uFold', 'Folds', 0, 1.5, 0.01), Q('uBump', 'Grain depth', 0, 0.01, 0.0001), Q('uScale', 'Grain size', 0.4, 2.5, 0.01), Q('uVein', 'Wear', 0, 1.5, 0.01), P('clearcoat', 'Sheen', 0, 1, 0.01)]},
+   controls:[C('Dye', '#462b1e', '#462b1e'), Q('uFlow', 'Tone (tan to dark)', 0, 2, 0.01), Q('uFold', 'Folds', 0, 1.5, 0.01), Q('uBump', 'Grain depth', 0, 0.01, 0.0001), Q('uScale', 'Grain size', 0.4, 2.5, 0.01), Q('uVein', 'Wear', 0, 1.5, 0.01), P('clearcoat', 'Sheen', 0, 1, 0.01)]},
   {n:'20', name:'Rubble', tags:'Old stone pavement<br>Rough stones / glossy joints', proc:true,
    make:() => phys({color:0xffffff, metalness:0, roughness:0.6, specularIntensity:0.7, clearcoat:0, envMapIntensity:1},
      13, {uScale:1, uFlow:0.8, uVein:1, uBump:0.045, uSmudge:0.02}),

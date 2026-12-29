@@ -277,7 +277,7 @@ const PATTERNS = {
     float crease = (1. - big.x) * deep * f1, fine = (1. - small.x) * mix2 * f2;
 
     float mott = fbm3(s * 1.3 + 5.);
-    vec3 tan = vec3(.25, .125, .062), brown = vec3(.052, .0245, .015), dark = vec3(.014, .0095, .008);
+    vec3 tan = vec3(.25, .125, .062), brown = vec3(.062, .0245, .013), dark = vec3(.014, .0095, .008);
     vec3 col = uFlow < 1. ? mix(tan, brown, uFlow) : mix(brown, dark, uFlow - 1.);
     col *= 1. + .3 * mott;
     col = mix(col, col * vec3(1.75, 1.55, 1.3), clamp(crease * .8 + fine * .5, 0., 1.) * uVein * .7);   // the dye is thinner in the creases
